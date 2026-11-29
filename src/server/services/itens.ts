@@ -1,5 +1,7 @@
+import { filtroUnidade } from "./localizacoes";
+import { validarUnidade } from "./unidades";
 import { prisma } from "@/server/db";
-import type { Contexto } from "@/types";
+import type { Contexto, ContextoUnidade } from "@/types";
 import type { z } from "zod";
 import type { filtrosSchema, itemSchema } from "@/lib/validacao/item";
 import { exigirPapel } from "@/server/permissoes";
@@ -12,6 +14,7 @@ export async function listarItens(
   const where = {
     empresaId: c.empresaId,
     deletadoEm: null,
+    altoValor: filtro.altoValor ? filtro.altoValor === "sim" : undefined,
     ...(filtro.categoriaId ? { categoriaId: filtro.categoriaId } : {}),
     ...(filtro.q
       ? { nome: { contains: filtro.q, mode: "insensitive" as const } }
@@ -129,4 +132,26 @@ export async function excluirItem(c: Contexto, id: string) {
       where: { empresaId: c.empresaId, itemId: id },
     });
   });
+}
+
+export async function ultimasContagens(c: ContextoUnidade, ids: string[]) {
+  exigirPapel(c);
+  await validarUnidade(c, c.unidadeId);
+  if (ids.length === 0)
+    return new Map<
+      string,
+      { confirmadaEm: Date; divergencia: string | null }
+    >();
+  const base = filtroUnidade(c);
+  const linhas = await prisma.$queryRaw<
+    { itemId: string; confirmadaEm: Date; divergencia: string | null }[]
+  >`
+    SELECT DISTINCT ON (l."itemId") l."itemId", COALESCE(l."confirmadaEm", l."atualizadoEm") AS "confirmadaEm",
+      l.divergencia::text
+    FROM "InventarioLinha" l
+    JOIN "Inventario" i ON i.id = l."inventarioId" AND i."empresaId" = l."empresaId"
+    WHERE l."empresaId" = ${base.empresaId} AND i."unidadeId" = ${base.unidadeId}
+      AND l.status = 'CONFIRMADA' AND l."itemId" IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb))
+    ORDER BY l."itemId", "confirmadaEm" DESC, l.id DESC`;
+  return new Map(linhas.map(({ itemId, ...contagem }) => [itemId, contagem]));
 }

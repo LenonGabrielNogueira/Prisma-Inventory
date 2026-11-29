@@ -127,6 +127,14 @@ export function HistoricoTabela({
             {m.motivoQuebra && (
               <p className="mt-2 text-sm">Motivo: {m.motivoQuebra.nome}</p>
             )}
+            {m.inventario && (
+              <Link
+                className="inline-flex min-h-11 items-center text-emerald-800 underline"
+                href={`/inventarios/${m.inventario.id}`}
+              >
+                Inventário {m.inventario.codigo}
+              </Link>
+            )}
             {m.estornadaPor && (
               <Link
                 className="inline-flex min-h-11 items-center text-violet-800 underline"

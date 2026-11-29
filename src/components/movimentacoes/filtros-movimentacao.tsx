@@ -12,11 +12,13 @@ export function FiltrosMovimentacao({
   itens,
   posicoes,
   usuarios,
+  inventarios,
 }: {
   parametros: Record<string, string>;
   itens: Opcao[];
   posicoes: Opcao[];
   usuarios: Opcao[];
+  inventarios: { id: string; codigo: string }[];
 }) {
   const filtros = [
     {
@@ -54,6 +56,20 @@ export function FiltrosMovimentacao({
           </select>
         </label>
       ))}
+      <label className="grid min-w-0 gap-1">
+        Inventário
+        <select
+          name="inventarioId"
+          defaultValue={parametros.inventarioId ?? ""}
+        >
+          <option value="">Todos</option>
+          {inventarios.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.codigo}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="grid gap-1">
         Início
         <Input type="date" name="inicio" defaultValue={parametros.inicio} />

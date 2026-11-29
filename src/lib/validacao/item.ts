@@ -19,6 +19,7 @@ export const itemSchema = z.object({
   ativo: z.boolean().default(true),
 });
 export const filtrosSchema = z.object({
+  altoValor: z.enum(["", "sim", "nao"]).optional(),
   pagina: z.coerce.number().int().min(1).max(100000).default(1),
   categoriaId: z.string().optional(),
   q: z.string().trim().max(100).default(""),

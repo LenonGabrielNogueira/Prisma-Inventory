@@ -47,7 +47,9 @@ export function linkLocalizacao(l: Pick<Localizacao, "tipo" | "id">) {
   return `/localizacoes/${rotasTipo[l.tipo]}/${l.id}`;
 }
 type Db = Prisma.TransactionClient;
-export const filtroUnidade = (c: ContextoUnidade) => ({
+export const filtroUnidade = (
+  c: Pick<ContextoUnidade, "empresaId" | "unidadeId">,
+) => ({
   empresaId: c.empresaId,
   unidadeId: c.unidadeId,
 });

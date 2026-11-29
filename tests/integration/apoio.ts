@@ -37,10 +37,21 @@ export async function limpar(c: Contexto) {
   const e = await prisma.empresa.findUnique({ where: { id: c.empresaId } });
   if (!e?.clerkOrgId.startsWith("teste-"))
     throw new Error("Limpeza permitida apenas para empresa de teste.");
+  await prisma.programacaoExecucao.deleteMany({
+    where: { empresaId: c.empresaId },
+  });
+  await prisma.programacaoItem.deleteMany({
+    where: { empresaId: c.empresaId },
+  });
+  await prisma.inventarioLinha.deleteMany({
+    where: { empresaId: c.empresaId },
+  });
   await prisma.movimentacao.deleteMany({
     where: { empresaId: c.empresaId, tipo: "ESTORNO" },
   });
   await prisma.movimentacao.deleteMany({ where: { empresaId: c.empresaId } });
+  await prisma.inventario.deleteMany({ where: { empresaId: c.empresaId } });
+  await prisma.programacao.deleteMany({ where: { empresaId: c.empresaId } });
   await prisma.saldo.deleteMany({ where: { empresaId: c.empresaId } });
   await prisma.motivoQuebra.deleteMany({ where: { empresaId: c.empresaId } });
   await prisma.qRCode.deleteMany({ where: { empresaId: c.empresaId } });

@@ -3,13 +3,17 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { definirUnidadeAtual } from "@/app/(app)/unidades/actions";
+export type SeletorUnidadeProps = {
+  unidades: { id: string; nome: string }[];
+  atual?: string;
+  onSelecionar?: () => void;
+};
+
 export function SeletorUnidade({
   unidades,
   atual,
-}: {
-  unidades: { id: string; nome: string }[];
-  atual?: string;
-}) {
+  onSelecionar,
+}: SeletorUnidadeProps) {
   const [pendente, iniciar] = useTransition();
   const router = useRouter();
   return (
@@ -25,6 +29,7 @@ export function SeletorUnidade({
             const r = await definirUnidadeAtual(e.target.value);
             if (r.ok) {
               toast.success("Unidade selecionada.");
+              onSelecionar?.();
               router.push("/localizacoes");
               router.refresh();
             } else toast.error(r.erro);

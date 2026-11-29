@@ -5,6 +5,7 @@ import {
   listarMotivosQuebra,
 } from "../src/server/services/motivos-quebra";
 import { registrarMovimentacao } from "../src/server/services/movimentacoes";
+import { criarInventario } from "../src/server/services/inventarios";
 import type { EntradaMovimentacao } from "../src/lib/validacao/movimentacao";
 import { digitoVerificador } from "../src/lib/ean";
 import { createHash, randomBytes } from "node:crypto";
@@ -101,6 +102,114 @@ async function seedEstoque(empresaId: string) {
       motivoQuebraId: motivo.id,
     });
 }
+async function seedInventario(empresaId: string) {
+  const unidade = await prisma.unidade.findFirst({
+    where: { empresaId, ativa: true },
+    orderBy: [{ criadoEm: "asc" }, { id: "asc" }],
+  });
+  if (!unidade) return;
+  const base = { empresaId, unidadeId: unidade.id };
+  const nome = "Inventário de demonstração";
+  if (
+    await prisma.inventario.findFirst({
+      where: { ...base, nome },
+      select: { id: true },
+    })
+  )
+    return;
+  const categoria = await prisma.categoria.findFirst({
+    where: {
+      empresaId,
+      deletadoEm: null,
+      itens: {
+        some: {
+          ativo: true,
+          deletadoEm: null,
+          OR: [
+            { saldos: { some: { ...base, quantidade: { gt: 0 } } } },
+            { posicoes: { some: { ...base, posicao: { deletadoEm: null } } } },
+          ],
+        },
+      },
+    },
+    orderBy: { nome: "asc" },
+    select: { id: true },
+  });
+  const usuario = await prisma.usuario.findUnique({
+    where: { clerkId_empresaId: { empresaId, clerkId: "user_seed_estoque" } },
+    select: { id: true, papel: true },
+  });
+  if (!categoria || !usuario)
+    throw new Error("O seed de inventários requer estoque de demonstração.");
+  await criarInventario(
+    { ...base, usuarioId: usuario.id, papel: usuario.papel },
+    {
+      escopo: "CATEGORIA",
+      categoriaId: categoria.id,
+      nome,
+    },
+  );
+}
+async function seedProgramacoes(empresaId: string) {
+  const [unidade, categoria, autor] = await Promise.all([
+    prisma.unidade.findFirst({
+      where: { empresaId, ativa: true },
+      orderBy: [{ criadoEm: "asc" }, { id: "asc" }],
+    }),
+    prisma.categoria.findFirst({
+      where: { empresaId, deletadoEm: null },
+      orderBy: { nome: "asc" },
+    }),
+    prisma.usuario.findUnique({
+      where: { clerkId_empresaId: { empresaId, clerkId: "user_seed_estoque" } },
+    }),
+  ]);
+  if (!unidade || !categoria || !autor)
+    throw new Error(
+      "O seed de programações requer unidade, categoria e autor.",
+    );
+  for (const [chave, dias, dados] of [
+    [
+      "programado",
+      7,
+      {
+        tipo: "PROGRAMADO",
+        escopo: "CATEGORIA",
+        categoriaId: categoria.id,
+        nome: "Contagem semanal de demonstração",
+        recorrencia: "SEMANAL",
+      },
+    ],
+    [
+      "rotativo",
+      14,
+      {
+        tipo: "ROTATIVO",
+        escopo: "ITENS",
+        usarAltoValor: true,
+        nome: "Rotativo quinzenal de alto valor",
+        recorrencia: "QUINZENAL",
+      },
+    ],
+  ] as const) {
+    const id = empresaId + "-seed-" + chave;
+    const data = new Date(Date.now() + dias * 86400000);
+    await prisma.programacao.upsert({
+      where: { id },
+      update: {},
+      create: {
+        id,
+        empresaId,
+        unidadeId: unidade.id,
+        criadoPorId: autor.id,
+        ...dados,
+        inicioEm: data,
+        proximaExecucao: data,
+      },
+    });
+  }
+}
+
 async function main() {
   // Substitua pelo orgId real do Clerk para visualizar os dados após autenticar.
   const clerkOrgId =
@@ -342,7 +451,9 @@ async function main() {
     { timeout: 60000 },
   );
   await seedEstoque(empresa.id);
-  console.log("Dados de exemplo das fases 1, 2 e 3 prontos.");
+  await seedInventario(empresa.id);
+  await seedProgramacoes(empresa.id);
+  console.log("Dados de exemplo das fases 1 a 5 prontos.");
 }
 main()
   .catch((e) => {

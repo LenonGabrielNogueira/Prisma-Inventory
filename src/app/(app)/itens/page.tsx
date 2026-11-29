@@ -53,6 +53,7 @@ export default async function Itens({
           q: f.q,
           categoriaId: f.categoriaId ?? "",
           ordem: f.ordem,
+          altoValor: f.altoValor ?? "",
         }}
       />
     </>

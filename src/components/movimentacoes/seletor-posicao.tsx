@@ -12,12 +12,16 @@ export function SeletorPosicao({
   selecionar,
   posicoes,
   unidadeId,
+  exigePosicao = false,
+  consultarQr,
 }: {
   titulo: string;
   valor: string | null;
   selecionar: (id: string | null) => void;
   posicoes: OpcaoPosicao[];
   unidadeId: string;
+  exigePosicao?: boolean;
+  consultarQr?: (token: string) => ReturnType<typeof lerPosicao>;
 }) {
   const [busca, setBusca] = useState("");
   const opcoes = posicoes.filter(
@@ -39,7 +43,9 @@ export function SeletorPosicao({
           value={valor ?? ""}
           onChange={(e) => selecionar(e.target.value || null)}
         >
-          <option value="">Sem posição</option>
+          <option value="" disabled={exigePosicao}>
+            {exigePosicao ? "Selecione uma posição" : "Sem posição"}
+          </option>
           {opcoes.map((p) => (
             <option key={p.id} value={p.id}>
               {p.codigo}
@@ -56,10 +62,10 @@ export function SeletorPosicao({
           aoLer={async (l, signal) => {
             if (l.tipo !== "QR")
               throw new Error("Leia o QR Code de uma posição.");
-            const resp = await lerPosicao({
-              token: l.destino.slice(3),
-              unidadeId,
-            });
+            const token = l.destino.slice(3);
+            const resp = consultarQr
+              ? await consultarQr(token)
+              : await lerPosicao({ token, unidadeId });
             if (!resp.ok) throw new Error(resp.erro);
             if (!signal.aborted) {
               selecionar(resp.data);

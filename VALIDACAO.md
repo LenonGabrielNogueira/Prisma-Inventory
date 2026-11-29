@@ -82,3 +82,41 @@ Validação local em 22/11/2026 com PostgreSQL 18 temporário e a suíte Vitest 
 | Ficha | A ficha de posição usa a quantidade registrada. O teste renderiza o PDF com os dados do PostgreSQL. |
 
 A tentativa de usar o Neon configurado neste ambiente encontrou uma falha de conexão. O runner local usou um banco descartável e a migration do ambiente Neon ficou pendente. A câmera em celular físico e o envio para uma conta real do ImageKit exigem validação no ambiente com Clerk, HTTPS e credenciais do provedor.
+
+## Fase 4 — Inventários
+
+Validação local em 28/11/2026, em um PostgreSQL temporário.
+
+| Cenário | Verificação |
+| --- | --- |
+| TypeScript, build e testes | `tsc --noEmit` e `npm run build`. 89 testes em 27 arquivos passaram com PostgreSQL real, incluindo as regressões das fases anteriores. |
+| Migration e seed | Cinco migrations em banco vazio. Testes verificam escopo válido, quantidades não negativas, ajuste vinculado e unicidade para posição nula. Duas execuções do seed mantêm um inventário de categoria na primeira unidade ativa. |
+| Concorrência | 20 criações paralelas com códigos sequenciais, conflito de pares em inventários abertos, 30 contagens paralelas, upsert por linha e rodada, encerramento repetido e um único lançamento sob aprovações concorrentes. |
+| Cegueira e papéis | Inspeção recursiva dos DTOs, autoria da contagem atual, ausência da rodada anterior na recontagem, folha cega e relatório restrito. Empresa ou unidade diferente não consegue carregar nem alterar um inventário. |
+| Ajustes | A movimentação posterior permanece no saldo. Lote com sucesso e falha de saldo insuficiente, conclusão bloqueada enquanto há pendências e reconciliação sem diferenças após aplicação. |
+| PDFs | As duas rotas Node.js retornam PDFs com autorização e cache privado. Conteúdo conferido nos testes e amostras renderizadas visualmente. Os dois `route.js.nft.json` incluem os chunks CJS e ESM de `standardGlyphNames` do PDFKit. |
+| Navegador | Chromium com Clerk simulado e PostgreSQL real. Fluxo de criação, contagem por QR e código digitados, recontagem, revisão, lote, vínculo da movimentação e conclusão. Layout conferido em 360 × 640, 390 × 844, 844 × 390 e desktop em 1280 × 800. |
+
+A revisão usa `notFound()` para ESTOQUISTA. O App Router exibe a tela de cadastro não encontrado. Em respostas HTML cujo streaming já começou, o Next.js pode manter HTTP 200. O endpoint de relatório retorna HTTP 403 para esse papel.
+
+A validação de câmera física por HTTPS e a execução da migration e dos PDFs no Neon/Vercel de destino são externas à validação local.
+
+## Fase 5 · Programações e rotativos cíclicos
+
+`npm run test:postgres` cria um banco PostgreSQL local, aplica as migrations em ordem, executa o seed duas vezes e roda a suíte Vitest. O seed precisa terminar com duas programações e zero execuções.
+
+Os testes cobrem os ciclos no horário de São Paulo, a retomada do dia 31, o salto de ocorrências vencidas, os CHECKs, a seleção manual de itens, a última contagem, o isolamento por empresa e unidade e os avisos. Os cenários de execução incluem dez chamadas paralelas para a mesma ocorrência, sobreposição da execução manual com o cron, falha de banco dentro da transação, conflito de item e posição, escopo vazio e seleção por alto valor resolvida no momento da execução.
+
+### Resultados locais
+
+- `npm run typecheck` e `npm run build` passaram. O build rodou sem `INNGEST_EVENT_KEY` e `INNGEST_SIGNING_KEY`.
+- A suíte Vitest passou em PostgreSQL real com 105 testes em 31 arquivos. As duas migrations da Fase 5 foram aplicadas separadamente e o seed foi conferido em duas execuções.
+- Em modo cloud sem chaves, a rota do Inngest retornou `503`. Com chave de teste, o SDK rejeitou com `401` requisições sem assinatura de consulta, execução e sincronização direta. A sincronização direta assinada retornou `200` e incluiu a função agendada. Em modo de desenvolvimento, a consulta retornou `200` sem chaves.
+
+### Conferência em ambiente autenticado
+
+1. Na gaveta mobile e na sidebar, abra **Operação → Programações**. Como ADMIN ou GERENTE, crie uma programação em cada aba, edite, pause e ative. Use **Executar agora** e abra o inventário pelo resultado ou pelo histórico.
+2. Confirme o selo **Automático** e o vínculo de origem. Siga o fluxo de contagem cega e revisão. Após a confirmação de uma linha, confira a data e a divergência na ficha do item e no detalhe do rotativo.
+3. Como ESTOQUISTA, confira programações, histórico e avisos. Compare a listagem de avisos ao trocar de unidade.
+4. Em Inventários, crie um inventário manual com **Itens específicos**. No catálogo, filtre itens marcados e desmarcados como **Alto valor**.
+5. Para conferir o cron integrado, sincronize o app conforme o README, agende uma execução e verifique o resultado pelo histórico e pelo painel do Inngest.

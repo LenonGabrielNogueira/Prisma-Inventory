@@ -10,6 +10,21 @@ import { caminhoLocalizacao, type Tipo } from "./localizacoes";
 import { validarUnidade } from "./unidades";
 import { EtiquetaPdf } from "@/components/pdf/etiqueta-pdf";
 import { FichaPdf } from "@/components/pdf/ficha-pdf";
+import { FolhaContagemPdf } from "@/components/pdf/folha-contagem-pdf";
+import { RelatorioInventarioPdf } from "@/components/pdf/relatorio-inventario-pdf";
+import { dadosFolhaContagem } from "./inventario-contagem";
+import { obterRevisaoInventario } from "./inventario-relatorio";
+
+export async function gerarFolhaContagem(c: ContextoUnidade, id: string) {
+  exigirPapel(c, ["ADMIN", "GERENTE", "ESTOQUISTA"]);
+  const folha = await dadosFolhaContagem(c, id);
+  return renderToBuffer(<FolhaContagemPdf folha={folha} />);
+}
+
+export async function gerarRelatorioInventario(c: ContextoUnidade, id: string) {
+  const revisao = await obterRevisaoInventario(c, id);
+  return renderToBuffer(<RelatorioInventarioPdf revisao={revisao} />);
+}
 export async function gerarEtiquetas(c: ContextoUnidade, entrada: unknown) {
   exigirPapel(c, ["ADMIN", "GERENTE", "ESTOQUISTA"]);
   await validarUnidade(c, c.unidadeId);

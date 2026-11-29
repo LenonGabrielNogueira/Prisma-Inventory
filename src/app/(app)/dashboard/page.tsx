@@ -1,3 +1,6 @@
+import { getUnidadeAtual } from "@/server/unidade-atual";
+import { CardAvisos } from "@/components/avisos/card-avisos";
+import { listarAvisos } from "@/server/services/avisos";
 import Link from "next/link";
 import { Package, Tags, Store, ArrowUpRight, Plus } from "lucide-react";
 import { getContexto } from "@/server/contexto";
@@ -9,12 +12,15 @@ import { ItemTabela } from "@/components/itens/item-tabela";
 import { Button } from "@/components/ui/button";
 export default async function Dashboard() {
   const c = await getContexto();
-  const [lista, categorias, unidades, empresa] = await Promise.all([
-    listarItens(c, { pagina: 1, ordem: "data", q: "" }),
-    listarCategorias(c),
-    listarUnidades(c),
-    obterEmpresa(c),
-  ]);
+  const [lista, categorias, unidades, empresa, unidadeAtual] =
+    await Promise.all([
+      listarItens(c, { pagina: 1, ordem: "data", q: "" }),
+      listarCategorias(c),
+      listarUnidades(c),
+      obterEmpresa(c),
+      getUnidadeAtual(c),
+    ]);
+  const avisos = unidadeAtual ? await listarAvisos(unidadeAtual) : [];
   return (
     <>
       <div className="titulo">
@@ -73,6 +79,7 @@ export default async function Dashboard() {
           </Link>
         ))}
       </div>
+      {unidadeAtual && <CardAvisos avisos={avisos} />}
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-bold">Itens recentes</h2>
         <Link

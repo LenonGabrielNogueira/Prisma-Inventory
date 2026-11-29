@@ -3,6 +3,7 @@ const publica = createRouteMatcher([
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/api/webhooks/clerk",
+  "/api/inngest",
 ]);
 export default clerkMiddleware(async (auth, req) => {
   if (!publica(req)) await auth.protect();

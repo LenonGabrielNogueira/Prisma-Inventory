@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getContexto } from "@/server/contexto";
-import { obterItem } from "@/server/services/itens";
+import { obterItem, ultimasContagens } from "@/server/services/itens";
 import { excluir } from "@/app/(app)/itens/actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmarExclusao } from "@/components/comum/confirmar-exclusao";
@@ -13,6 +13,9 @@ import { SaldoPorPosicao } from "@/components/estoque/saldo-por-posicao";
 import { saldosDoItem } from "@/server/services/saldos";
 import { listarMovimentacoes } from "@/server/services/movimentacoes";
 import { AbasItem } from "@/components/itens/abas-item";
+import { formatarDataProgramacao } from "@/lib/recorrencia";
+import { quantidadeInventario } from "@/lib/inventario-rotulos";
+
 export default async function DetalheItem({
   params,
   searchParams,
@@ -31,6 +34,10 @@ export default async function DetalheItem({
         listarMovimentacoes(unidade, { itemId: item.id }),
       ])
     : null;
+  const contagem =
+    editar && unidade
+      ? (await ultimasContagens(unidade, [item.id])).get(item.id)
+      : null;
   return (
     <>
       <Link
@@ -119,6 +126,23 @@ export default async function DetalheItem({
               <dd className="break-words">{v}</dd>
             </div>
           ))}
+          {editar && unidade && (
+            <div>
+              <dt className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Última contagem
+              </dt>
+              <dd>
+                {contagem ? (
+                  <>
+                    {formatarDataProgramacao(contagem.confirmadaEm)} ·
+                    Divergência {quantidadeInventario(contagem.divergencia)}
+                  </>
+                ) : (
+                  "Sem contagem confirmada nesta unidade"
+                )}
+              </dd>
+            </div>
+          )}
           {item.imagemUrl && (
             <div>
               <dt className="text-xs text-slate-500">Imagem</dt>

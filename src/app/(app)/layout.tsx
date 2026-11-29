@@ -1,13 +1,11 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
-import { BottomNav } from "@/components/layout/bottom-nav";
 import { Header } from "@/components/layout/header";
 import { getContexto } from "@/server/contexto";
 import { listarUnidades } from "@/server/services/unidades";
 import { getUnidadeAtual } from "@/server/unidade-atual";
 import { NaoEncontrado } from "@/lib/erros";
-import { SeletorUnidade } from "@/components/layout/seletor-unidade";
 export const dynamic = "force-dynamic";
 export default async function AppLayout({
   children,
@@ -27,18 +25,15 @@ export default async function AppLayout({
   return (
     <>
       <Sidebar />
-      <div className="md:ml-60">
-        <Header>
-          <SeletorUnidade unidades={unidades} atual={atual} />
-        </Header>
+      <div className="lg:ml-60">
+        <Header seletorUnidade={{ unidades, atual }} papel={c.papel} />
         <main
           id="conteudo"
-          className="mx-auto max-w-7xl px-4 pb-28 pt-7 sm:px-8 md:pb-12"
+          className="mx-auto max-w-7xl px-4 pb-12 pt-7 sm:px-8 max-lg:[overflow-wrap:anywhere]"
         >
           {children}
         </main>
       </div>
-      <BottomNav />
     </>
   );
 }

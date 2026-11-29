@@ -9,7 +9,10 @@ export const fotoAvariaSchema = z.object({
   url: z.url({ protocol: /^https$/ }).max(2048),
 });
 const dados = z.object({
-  chaveIdempotencia: z.uuid("Chave de lançamento inválida."),
+  chaveIdempotencia: z.union(
+    [z.uuid(), z.string().regex(/^inventario:[A-Za-z0-9_-]{1,100}$/)],
+    { error: "Chave de lançamento inválida." },
+  ),
   justificativa: z.string().trim().max(1000).optional(),
 });
 export const movimentacaoSchema = z.discriminatedUnion("tipo", [

@@ -50,3 +50,20 @@
     @apply mt-2 text-sm leading-relaxed text-slate-500;
   }
 }
+
+@keyframes menu-mobile-entrar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes menu-mobile-sair {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}

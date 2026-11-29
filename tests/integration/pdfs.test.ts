@@ -5,6 +5,84 @@ import { salvarLocalizacao } from "@/server/services/localizacoes";
 import { alterarQr, dadosFicha } from "@/server/services/qrcodes";
 import { gerarEtiquetas, gerarFicha } from "@/server/services/pdfs";
 import { prepararEstoque } from "./apoio-estoque";
+import { inflateSync } from "node:zlib";
+import { prepararInventario, revisarCom } from "./apoio-inventario";
+import { GET as folhaInventario } from "@/app/api/pdf/inventario/[id]/folha/route";
+import { GET as relatorioInventario } from "@/app/api/pdf/inventario/[id]/relatorio/route";
+
+const { contextoPdf } = vi.hoisted(() => ({
+  contextoPdf: vi.fn<() => Promise<ContextoUnidade>>(),
+}));
+vi.mock("@/server/tela-localizacao", () => ({
+  contextoLocalizacao: contextoPdf,
+}));
+
+function textoPdf(pdf: Buffer) {
+  const texto = pdf.toString("latin1");
+  return [...texto.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)]
+    .flatMap(([, dados]) => {
+      const stream = inflateSync(Buffer.from(dados, "latin1")).toString(
+        "latin1",
+      );
+      const decoder = new TextDecoder("windows-1252");
+      return [...stream.matchAll(/\[([^\]]+)\]\s*TJ/g)].map(([, linha]) =>
+        [...linha.matchAll(/<([0-9a-f]+)>/gi)]
+          .map(([, caracteres]) =>
+            decoder.decode(Buffer.from(caracteres, "hex")),
+          )
+          .join(""),
+      );
+    })
+    .join(" ");
+}
+
+it.skipIf(!temBanco)(
+  "rotas de PDF de inventário respeitam cegueira, papéis e empresa",
+  async () => {
+    const e = await prepararInventario();
+    const outra = await criarContextoUnidade();
+    const leitor = { ...e.c, papel: "ESTOQUISTA" as const };
+    const pedido = new Request("http://localhost/api/pdf/inventario");
+    const params = { params: Promise.resolve({ id: e.inv.id }) };
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      contextoPdf.mockResolvedValue(outra);
+      expect((await folhaInventario(pedido, params)).status).toBe(404);
+      contextoPdf.mockResolvedValue(leitor);
+      const folha = await folhaInventario(pedido, params);
+      expect(folha.status).toBe(200);
+      expect(folha.headers.get("Content-Type")).toBe("application/pdf");
+      const cega = Buffer.from(await folha.arrayBuffer());
+      expect(cega.subarray(0, 4).toString()).toBe("%PDF");
+      const papel = textoPdf(cega);
+      expect(papel).toContain("Folha de contagem");
+      expect(papel).toContain(e.inv.codigo);
+      expect(papel).toContain(e.item.nome);
+      expect(papel).not.toMatch(/Esperado|Saldo|Divergência/i);
+
+      await revisarCom(e, "7");
+      expect((await relatorioInventario(pedido, params)).status).toBe(403);
+      contextoPdf.mockResolvedValue(outra);
+      expect((await relatorioInventario(pedido, params)).status).toBe(404);
+      contextoPdf.mockResolvedValue(e.c);
+      const relatorio = await relatorioInventario(pedido, params);
+      expect(relatorio.status).toBe(200);
+      expect(relatorio.headers.get("Cache-Control")).toBe("private, no-store");
+      const pdf = Buffer.from(await relatorio.arrayBuffer());
+      expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
+      expect(textoPdf(pdf)).toContain("Relatório de divergências");
+      expect(textoPdf(pdf)).toContain("Esperado");
+      expect(textoPdf(pdf)).toContain(e.item.nome);
+      expect(log).toHaveBeenCalledTimes(3);
+    } finally {
+      log.mockRestore();
+      contextoPdf.mockReset();
+      await limpar(e.c);
+      await limpar(outra);
+    }
+  },
+  30000,
+);
 describe.skipIf(!temBanco)("PDFs com autorização e dados reais", () => {
   let c: ContextoUnidade;
   let b: ContextoUnidade;

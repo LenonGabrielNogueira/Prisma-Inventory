@@ -6,15 +6,37 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ResultadoBusca } from "@/server/services/busca";
 
+type ItemSelecionavel = Omit<ResultadoBusca, "saldo">;
+
+async function buscarCatalogo(
+  termo: string,
+  exato: boolean,
+  signal: AbortSignal,
+): Promise<ItemSelecionavel[]> {
+  const r = await fetch(
+    `/api/busca?exato=${exato ? 1 : 0}&q=${encodeURIComponent(termo)}`,
+    { signal },
+  );
+  if (!r.ok) throw new Error("Não foi possível pesquisar itens.");
+  const { itens } = await r.json();
+  return itens;
+}
+
 export function SeletorItem({
   item,
   selecionar,
+  consultar = buscarCatalogo,
 }: {
-  item: ResultadoBusca | null;
-  selecionar: (item: ResultadoBusca) => void;
+  item: ItemSelecionavel | null;
+  selecionar: (item: ItemSelecionavel) => void;
+  consultar?: (
+    termo: string,
+    exato: boolean,
+    signal: AbortSignal,
+  ) => Promise<ItemSelecionavel[]>;
 }) {
   const [busca, setBusca] = useState("");
-  const [itens, setItens] = useState<ResultadoBusca[]>([]);
+  const [itens, setItens] = useState<ItemSelecionavel[]>([]);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
   useEffect(() => {
@@ -25,13 +47,8 @@ export function SeletorItem({
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const r = await fetch(
-          `/api/busca?exato=0&q=${encodeURIComponent(busca)}`,
-          { signal: controller.signal },
-        );
-        if (!r.ok) throw new Error();
-        const dados = await r.json();
-        if (!controller.signal.aborted) setItens(dados.itens);
+        const dados = await consultar(busca, false, controller.signal);
+        if (!controller.signal.aborted) setItens(dados);
       } catch {
         if (!controller.signal.aborted)
           setErro("Não foi possível pesquisar itens.");
@@ -43,7 +60,7 @@ export function SeletorItem({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [busca]);
+  }, [busca, consultar]);
   return (
     <div className="space-y-3">
       {item && (
@@ -93,14 +110,10 @@ export function SeletorItem({
           aoLer={async (l, signal) => {
             if (l.tipo !== "ITEM")
               throw new Error("Leia o código de barras de um item.");
-            const r = await fetch(
-              `/api/busca?exato=1&q=${encodeURIComponent(l.codigo)}`,
-              { signal },
-            );
-            const dados = await r.json();
-            if (!r.ok || !dados.itens?.length)
+            const dados = await consultar(l.codigo, true, signal);
+            if (!dados.length)
               throw new Error("Item não encontrado pelo código informado.");
-            if (!signal.aborted) selecionar(dados.itens[0]);
+            if (!signal.aborted) selecionar(dados[0]);
           }}
         />
       </details>

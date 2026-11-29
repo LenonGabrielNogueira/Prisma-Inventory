@@ -1,4 +1,4 @@
-# Inventário — Fases 1 e 2
+# Inventário — Fases 1 a 4
 
 Catálogo multiempresa em português do Brasil: Next.js App Router, TypeScript estrito, PostgreSQL/Prisma, Clerk Organizations, Tailwind e componentes shadcn/ui com Radix. Formulários usam react-hook-form/zod e notificações Sonner. Deploy alvo: Vercel.
 
@@ -175,3 +175,42 @@ Preencha as cinco variáveis opcionais do ImageKit em `.env.example` para habili
 O seed cria sete motivos e 45 movimentações na primeira unidade ativa da empresa de demonstração, sendo 30 entradas, 10 saídas, três transferências e duas quebras. A reconciliação devolve a diferença por empresa, unidade, item e posição e termina com código 1 se encontrar divergências.
 
 Execute `npm run typecheck` e `npm run test:postgres` para a suíte local. O runner aplica as migrations em um PostgreSQL temporário, executa o seed duas vezes, verifica a reconciliação e roda o Vitest.
+
+## Fase 4 — Inventários
+
+Em uma instalação existente, aplique a migration `202611280001_fase4_inventarios` com `npm run db:migrate` antes de publicar a aplicação atualizada. A migration preserva o histórico de movimentações. O seed opcional cria um inventário de categoria em contagem na primeira unidade ativa da empresa de demonstração.
+
+1. Selecione a unidade atual e abra **Inventários**. Como ADMIN ou GERENTE, escolha **Novo inventário**, selecione Geral, Categoria ou Seção e calcule as linhas antes de confirmar.
+2. Na tela **Contar**, procure pelo item ou pela posição. No celular com HTTPS, o QR leva ao grupo da posição e o código de barras ajuda a abrir a linha. Use **Item encontrado fora da lista** para registrar um par dentro do escopo. A **Folha de contagem** pode ser impressa em branco por qualquer papel.
+3. No painel, ADMIN e GERENTE encerram a rodada após processar as pendências. O inventário abre uma rodada só para as linhas que precisam de nova contagem. A gestão pode dispensar uma linha ou confirmar sua última contagem com justificativa.
+4. Na revisão, confira as divergências, o histórico de contagens e o aviso de movimentação posterior. Aplique ou ignore cada ajuste, ou use **Aprovar todos**. Resolva as falhas apresentadas por linha antes de concluir. O **Relatório de divergências** também fica disponível para a gestão após a conclusão.
+
+A aplicação registra o ajuste no histórico de **Movimentações**, com link e filtro pelo inventário. No fluxo de contagem, as movimentações da unidade continuam disponíveis. A revisão aplica o delta calculado na confirmação e preserva o efeito de lançamentos posteriores.
+
+Use `npm run typecheck`, `npm run build` e `npm run test:postgres` para repetir a validação local. As duas rotas PDF usam o runtime Node.js e incluem os arquivos do PDFKit no rastreamento do build.
+
+## Fase 5 · Inventários programados e rotativos cíclicos
+
+Em **Operação → Programações**, selecione a unidade e abra a aba **Programados** ou **Rotativos cíclicos**. ADMIN e GERENTE podem configurar, pausar, ativar, deletar ou executar uma programação. ESTOQUISTA pode consultar programações, histórico e avisos.
+
+- **Programados** podem contar a unidade inteira, uma categoria ou uma seção. A recorrência pode ser única, semanal, quinzenal ou mensal.
+- **Rotativos cíclicos** usam itens selecionados da unidade ou resolvem os itens ativos de alto valor na hora da execução. A marcação **Alto valor** está na edição do item e pode ser usada como filtro no catálogo.
+- **Inventários manuais** aceitam o escopo **Itens específicos**, de 1 a 200 itens do catálogo. A geração usa os saldos positivos e as alocações da unidade atual.
+- **Executar agora** funciona com a sessão do sistema e usa o mesmo fluxo da execução automática. O resultado fica no histórico com o motivo ou link do inventário. Em programações recorrentes, a data agendada é preservada.
+- **Avisos de inventário** aparecem no dashboard e em Inventários. ADMIN e GERENTE também veem a última confirmação e a divergência na ficha do item e nos rotativos.
+
+As datas mostradas na programação seguem o horário de São Paulo. O processamento gera uma ocorrência pendente por programação e avança para a próxima data futura quando vários ciclos ficaram para trás.
+
+### Banco e ambiente local
+
+Aplique as duas migrações da Fase 5 na ordem dos diretórios com `npm run db:migrate`. A primeira adiciona o valor `ITENS` ao enum. A segunda cria as tabelas e atualiza as restrições. O seed opcional (`npm run db:seed`) cria uma programação semanal de categoria e um rotativo quinzenal na primeira unidade ativa.
+
+1. Configure `INNGEST_DEV=1` no ambiente de desenvolvimento e inicie a aplicação com `npm run dev`.
+2. Em outro terminal, execute `npx inngest-cli@latest dev`.
+3. No painel local do Inngest, confira se o app está sincronizado com `http://localhost:3000/api/inngest`.
+
+### Produção na Vercel
+
+Configure `INNGEST_EVENT_KEY` e `INNGEST_SIGNING_KEY` como variáveis de produção na Vercel. Após o deploy, sincronize o app no painel do Inngest pela URL `https://SEU_DOMINIO/api/inngest`. Confira a função `executar-programacoes`, agendada a cada 15 minutos. O servidor do Inngest usa a chave de assinatura para chamar a rota.
+
+[Documentação oficial do Inngest para Next.js](https://www.inngest.com/docs/getting-started/nextjs-quick-start) · [Inngest na Vercel](https://www.inngest.com/docs/durable-execution/deploying-functions/platforms/vercel)

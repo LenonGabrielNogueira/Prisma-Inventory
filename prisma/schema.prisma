@@ -8,129 +8,147 @@ enum TipoLocalizacao {
   PRATELEIRA
   POSICAO
 }
+
 model Secao {
-  id String @id @default(cuid())
-  empresaId String
-  unidadeId String
-  codigo String
-  nome String
-  descricao String?
-  criadoEm DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  deletadoEm DateTime?
-  empresa Empresa @relation(fields: [empresaId], references: [id])
-  unidade Unidade @relation(fields: [unidadeId], references: [id])
-  modulos Modulo[]
-  qrCode QRCode?
+  inventarios  Inventario[]
+  id           String        @id @default(cuid())
+  empresaId    String
+  unidadeId    String
+  codigo       String
+  nome         String
+  descricao    String?
+  criadoEm     DateTime      @default(now())
+  atualizadoEm DateTime      @updatedAt
+  deletadoEm   DateTime?
+  empresa      Empresa       @relation(fields: [empresaId], references: [id])
+  unidade      Unidade       @relation(fields: [unidadeId], references: [id])
+  modulos      Modulo[]
+  qrCode       QRCode?
+  programacoes Programacao[]
+
   @@unique([unidadeId, codigo])
   @@index([empresaId, unidadeId])
 }
+
 model Modulo {
-  id String @id @default(cuid())
-  empresaId String
-  unidadeId String
-  secaoId String
-  codigo String
-  nome String?
-  descricao String?
-  ordem Int
-  criadoEm DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  deletadoEm DateTime?
-  empresa Empresa @relation(fields: [empresaId], references: [id])
-  unidade Unidade @relation(fields: [unidadeId], references: [id])
-  secao Secao @relation(fields: [secaoId], references: [id])
-  prateleiras Prateleira[]
-  qrCode QRCode?
+  id           String       @id @default(cuid())
+  empresaId    String
+  unidadeId    String
+  secaoId      String
+  codigo       String
+  nome         String?
+  descricao    String?
+  ordem        Int
+  criadoEm     DateTime     @default(now())
+  atualizadoEm DateTime     @updatedAt
+  deletadoEm   DateTime?
+  empresa      Empresa      @relation(fields: [empresaId], references: [id])
+  unidade      Unidade      @relation(fields: [unidadeId], references: [id])
+  secao        Secao        @relation(fields: [secaoId], references: [id])
+  prateleiras  Prateleira[]
+  qrCode       QRCode?
+
   @@unique([unidadeId, codigo])
   @@index([empresaId, unidadeId, secaoId])
 }
+
 model Prateleira {
-  id String @id @default(cuid())
-  empresaId String
-  unidadeId String
-  moduloId String
-  codigo String
-  nome String?
-  ordem Int
-  criadoEm DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  deletadoEm DateTime?
-  empresa Empresa @relation(fields: [empresaId], references: [id])
-  unidade Unidade @relation(fields: [unidadeId], references: [id])
-  modulo Modulo @relation(fields: [moduloId], references: [id])
-  posicoes Posicao[]
-  qrCode QRCode?
+  id           String    @id @default(cuid())
+  empresaId    String
+  unidadeId    String
+  moduloId     String
+  codigo       String
+  nome         String?
+  ordem        Int
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime  @updatedAt
+  deletadoEm   DateTime?
+  empresa      Empresa   @relation(fields: [empresaId], references: [id])
+  unidade      Unidade   @relation(fields: [unidadeId], references: [id])
+  modulo       Modulo    @relation(fields: [moduloId], references: [id])
+  posicoes     Posicao[]
+  qrCode       QRCode?
+
   @@unique([unidadeId, codigo])
   @@index([empresaId, unidadeId, moduloId])
 }
+
 model Posicao {
-  saldos Saldo[]
-  movimentacoesOrigem Movimentacao[] @relation("Origem")
-  movimentacoesDestino Movimentacao[] @relation("Destino")
-  id String @id @default(cuid())
-  empresaId String
-  unidadeId String
-  prateleiraId String
-  codigo String
-  descricao String?
-  ordem Int
-  criadoEm DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  deletadoEm DateTime?
-  empresa Empresa @relation(fields: [empresaId], references: [id])
-  unidade Unidade @relation(fields: [unidadeId], references: [id])
-  prateleira Prateleira @relation(fields: [prateleiraId], references: [id])
-  itens ItemPosicao[]
-  qrCode QRCode?
+  inventarioLinhas     InventarioLinha[]
+  saldos               Saldo[]
+  movimentacoesOrigem  Movimentacao[]    @relation("Origem")
+  movimentacoesDestino Movimentacao[]    @relation("Destino")
+  id                   String            @id @default(cuid())
+  empresaId            String
+  unidadeId            String
+  prateleiraId         String
+  codigo               String
+  descricao            String?
+  ordem                Int
+  criadoEm             DateTime          @default(now())
+  atualizadoEm         DateTime          @updatedAt
+  deletadoEm           DateTime?
+  empresa              Empresa           @relation(fields: [empresaId], references: [id])
+  unidade              Unidade           @relation(fields: [unidadeId], references: [id])
+  prateleira           Prateleira        @relation(fields: [prateleiraId], references: [id])
+  itens                ItemPosicao[]
+  qrCode               QRCode?
+
   @@unique([unidadeId, codigo])
   @@index([empresaId, unidadeId, prateleiraId])
 }
+
 model ItemPosicao {
-  id String @id @default(cuid())
-  empresaId String
-  unidadeId String
-  itemId String
-  posicaoId String
+  id         String   @id @default(cuid())
+  empresaId  String
+  unidadeId  String
+  itemId     String
+  posicaoId  String
   observacao String?
-  criadoEm DateTime @default(now())
-  empresa Empresa @relation(fields: [empresaId], references: [id])
-  unidade Unidade @relation(fields: [unidadeId], references: [id])
-  item Item @relation(fields: [itemId], references: [id])
-  posicao Posicao @relation(fields: [posicaoId], references: [id])
+  criadoEm   DateTime @default(now())
+  empresa    Empresa  @relation(fields: [empresaId], references: [id])
+  unidade    Unidade  @relation(fields: [unidadeId], references: [id])
+  item       Item     @relation(fields: [itemId], references: [id])
+  posicao    Posicao  @relation(fields: [posicaoId], references: [id])
+
   @@unique([itemId, posicaoId])
   @@index([empresaId, unidadeId, posicaoId])
 }
+
 model QRCode {
-  id String @id @default(cuid())
-  empresaId String
-  token String @unique
-  tipo TipoLocalizacao
-  secaoId String? @unique
-  moduloId String? @unique
-  prateleiraId String? @unique
-  posicaoId String? @unique
-  versao Int @default(1)
-  criadoEm DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  deletadoEm DateTime?
-  empresa Empresa @relation(fields: [empresaId], references: [id])
-  secao Secao? @relation(fields: [secaoId], references: [id])
-  modulo Modulo? @relation(fields: [moduloId], references: [id])
-  prateleira Prateleira? @relation(fields: [prateleiraId], references: [id])
-  posicao Posicao? @relation(fields: [posicaoId], references: [id])
+  id           String          @id @default(cuid())
+  empresaId    String
+  token        String          @unique
+  tipo         TipoLocalizacao
+  secaoId      String?         @unique
+  moduloId     String?         @unique
+  prateleiraId String?         @unique
+  posicaoId    String?         @unique
+  versao       Int             @default(1)
+  criadoEm     DateTime        @default(now())
+  atualizadoEm DateTime        @updatedAt
+  deletadoEm   DateTime?
+  empresa      Empresa         @relation(fields: [empresaId], references: [id])
+  secao        Secao?          @relation(fields: [secaoId], references: [id])
+  modulo       Modulo?         @relation(fields: [moduloId], references: [id])
+  prateleira   Prateleira?     @relation(fields: [prateleiraId], references: [id])
+  posicao      Posicao?        @relation(fields: [posicaoId], references: [id])
+
   @@index([empresaId])
 }
+
 datasource db {
-  provider = "postgresql"
-  url = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
+
 enum Papel {
   ADMIN
   GERENTE
   ESTOQUISTA
 }
+
 enum TipoCodigoBarras {
   EAN13
   EAN8
@@ -138,107 +156,136 @@ enum TipoCodigoBarras {
   CODE128
   OUTRO
 }
-model Empresa {
-  saldos Saldo[]
-  movimentacoes Movimentacao[]
-  motivosQuebra MotivoQuebra[]
-  motivosQuebraPadrao MotivosQuebraPadrao?
-  id String @id @default(cuid())
-  clerkOrgId String @unique
-  nome String
-  cnpj String?
-  ativa Boolean @default(true)
-  proxCodigo Int @default(1)
-  criadoEm DateTime @default(now())
-  qrcodes QRCode[]
-  secoes Secao[]
-  modulos Modulo[]
-  prateleiras Prateleira[]
-  posicoes Posicao[]
-  alocacoes ItemPosicao[]
-  unidades Unidade[]
-  usuarios Usuario[]
-  categorias Categoria[]
-  itens Item[]
-  codigosBarras CodigoBarras[]
-}
-model Unidade {
-  saldos Saldo[]
-  movimentacoes Movimentacao[]
-  secoes Secao[]
-  modulos Modulo[]
-  prateleiras Prateleira[]
-  posicoes Posicao[]
-  alocacoes ItemPosicao[]
 
-  id String @id @default(cuid())
-  empresaId String
-  nome String
-  cnpj String?
-  ativa Boolean @default(true)
-  criadoEm DateTime @default(now())
-  empresa Empresa @relation(fields: [empresaId], references: [id])
+model Empresa {
+  proxInventario       Int                   @default(1)
+  inventarios          Inventario[]
+  inventarioLinhas     InventarioLinha[]
+  inventarioContagens  InventarioContagem[]
+  saldos               Saldo[]
+  movimentacoes        Movimentacao[]
+  motivosQuebra        MotivoQuebra[]
+  motivosQuebraPadrao  MotivosQuebraPadrao?
+  id                   String                @id @default(cuid())
+  clerkOrgId           String                @unique
+  nome                 String
+  cnpj                 String?
+  ativa                Boolean               @default(true)
+  proxCodigo           Int                   @default(1)
+  criadoEm             DateTime              @default(now())
+  qrcodes              QRCode[]
+  secoes               Secao[]
+  modulos              Modulo[]
+  prateleiras          Prateleira[]
+  posicoes             Posicao[]
+  alocacoes            ItemPosicao[]
+  unidades             Unidade[]
+  usuarios             Usuario[]
+  categorias           Categoria[]
+  itens                Item[]
+  codigosBarras        CodigoBarras[]
+  programacoes         Programacao[]
+  programacaoItens     ProgramacaoItem[]
+  programacaoExecucoes ProgramacaoExecucao[]
+}
+
+model Unidade {
+  inventarios   Inventario[]
+  saldos        Saldo[]
+  movimentacoes Movimentacao[]
+  secoes        Secao[]
+  modulos       Modulo[]
+  prateleiras   Prateleira[]
+  posicoes      Posicao[]
+  alocacoes     ItemPosicao[]
+
+  id           String        @id @default(cuid())
+  empresaId    String
+  nome         String
+  cnpj         String?
+  ativa        Boolean       @default(true)
+  criadoEm     DateTime      @default(now())
+  empresa      Empresa       @relation(fields: [empresaId], references: [id])
+  programacoes Programacao[]
+
   @@index([empresaId])
 }
+
 model Usuario {
-  movimentacoes Movimentacao[]
-  removidoEm DateTime?
-  nome String?
-  id String @id @default(cuid())
-  clerkId String
-  empresaId String
-  papel Papel @default(ESTOQUISTA)
-  empresa Empresa @relation(fields: [empresaId], references: [id])
+  inventariosCriados    Inventario[]         @relation("InventarioCriado")
+  inventariosConcluidos Inventario[]         @relation("InventarioConcluido")
+  inventariosCancelados Inventario[]         @relation("InventarioCancelado")
+  inventarioContagens   InventarioContagem[]
+  movimentacoes         Movimentacao[]
+  removidoEm            DateTime?
+  nome                  String?
+  id                    String               @id @default(cuid())
+  clerkId               String
+  empresaId             String
+  papel                 Papel                @default(ESTOQUISTA)
+  empresa               Empresa              @relation(fields: [empresaId], references: [id])
+  programacoes          Programacao[]
+
   @@unique([clerkId, empresaId])
   @@index([empresaId])
 }
+
 model Categoria {
-  id String @id @default(cuid())
-  empresaId String
-  nome String
-  descricao String?
-  criadoEm DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  deletadoEm DateTime?
-  empresa Empresa @relation(fields: [empresaId], references: [id])
-  itens Item[]
+  inventarios  Inventario[]
+  id           String        @id @default(cuid())
+  empresaId    String
+  nome         String
+  descricao    String?
+  criadoEm     DateTime      @default(now())
+  atualizadoEm DateTime      @updatedAt
+  deletadoEm   DateTime?
+  empresa      Empresa       @relation(fields: [empresaId], references: [id])
+  itens        Item[]
+  programacoes Programacao[]
+
   @@unique([empresaId, nome])
   @@index([empresaId])
 }
+
 model Item {
-  saldos Saldo[]
-  movimentacoes Movimentacao[]
-  posicoes ItemPosicao[]
-  id String @id @default(cuid())
-  empresaId String
-  categoriaId String?
-  codigoInterno String
-  nome String
-  descricao String?
-  unidadeMedida String @default("UN")
-  valorUnitario Decimal? @db.Decimal(12, 2)
-  altoValor Boolean @default(false)
-  imagemUrl String?
-  ativo Boolean @default(true)
-  criadoEm DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  deletadoEm DateTime?
-  empresa Empresa @relation(fields: [empresaId], references: [id])
-  categoria Categoria? @relation(fields: [categoriaId], references: [id])
-  codigosBarras CodigoBarras[]
+  inventarioLinhas InventarioLinha[]
+  saldos           Saldo[]
+  movimentacoes    Movimentacao[]
+  posicoes         ItemPosicao[]
+  id               String            @id @default(cuid())
+  empresaId        String
+  categoriaId      String?
+  codigoInterno    String
+  nome             String
+  descricao        String?
+  unidadeMedida    String            @default("UN")
+  valorUnitario    Decimal?          @db.Decimal(12, 2)
+  altoValor        Boolean           @default(false)
+  imagemUrl        String?
+  ativo            Boolean           @default(true)
+  criadoEm         DateTime          @default(now())
+  atualizadoEm     DateTime          @updatedAt
+  deletadoEm       DateTime?
+  empresa          Empresa           @relation(fields: [empresaId], references: [id])
+  categoria        Categoria?        @relation(fields: [categoriaId], references: [id])
+  codigosBarras    CodigoBarras[]
+  programacaoItens ProgramacaoItem[]
+
   @@unique([empresaId, codigoInterno])
   @@index([empresaId, categoriaId])
   @@index([empresaId, nome])
 }
+
 model CodigoBarras {
-  id String @id @default(cuid())
+  id        String           @id @default(cuid())
   empresaId String
-  itemId String
-  codigo String
-  tipo TipoCodigoBarras @default(EAN13)
-  criadoEm DateTime @default(now())
-  empresa Empresa @relation(fields: [empresaId], references: [id])
-  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  itemId    String
+  codigo    String
+  tipo      TipoCodigoBarras @default(EAN13)
+  criadoEm  DateTime         @default(now())
+  empresa   Empresa          @relation(fields: [empresaId], references: [id])
+  item      Item             @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
   @@unique([empresaId, codigo])
   @@index([itemId])
 }
@@ -254,82 +301,292 @@ enum TipoMovimentacao {
 }
 
 model Saldo {
-  id String @id @default(cuid())
-  empresaId String
-  unidadeId String
-  itemId String
-  posicaoId String?
-  quantidade Decimal @db.Decimal(14, 3) @default(0)
+  id           String   @id @default(cuid())
+  empresaId    String
+  unidadeId    String
+  itemId       String
+  posicaoId    String?
+  quantidade   Decimal  @default(0) @db.Decimal(14, 3)
   atualizadoEm DateTime @updatedAt
-  empresa Empresa @relation(fields: [empresaId], references: [id])
-  unidade Unidade @relation(fields: [unidadeId], references: [id])
-  item Item @relation(fields: [itemId], references: [id])
-  posicao Posicao? @relation(fields: [posicaoId], references: [id], onDelete: Restrict)
+  empresa      Empresa  @relation(fields: [empresaId], references: [id])
+  unidade      Unidade  @relation(fields: [unidadeId], references: [id])
+  item         Item     @relation(fields: [itemId], references: [id])
+  posicao      Posicao? @relation(fields: [posicaoId], references: [id], onDelete: Restrict)
+
   @@unique([itemId, unidadeId, posicaoId])
   @@index([empresaId, unidadeId])
   @@index([posicaoId])
 }
 
 model MotivoQuebra {
-  id String @id @default(cuid())
-  empresaId String
-  nome String
-  descricao String?
-  ativo Boolean @default(true)
-  criadoEm DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  deletadoEm DateTime?
-  empresa Empresa @relation(fields: [empresaId], references: [id])
+  id            String         @id @default(cuid())
+  empresaId     String
+  nome          String
+  descricao     String?
+  ativo         Boolean        @default(true)
+  criadoEm      DateTime       @default(now())
+  atualizadoEm  DateTime       @updatedAt
+  deletadoEm    DateTime?
+  empresa       Empresa        @relation(fields: [empresaId], references: [id])
   movimentacoes Movimentacao[]
+
   @@index([empresaId])
 }
 
 model Movimentacao {
-  id String @id @default(cuid())
-  empresaId String
-  unidadeId String
-  itemId String
-  tipo TipoMovimentacao
-  quantidade Decimal @db.Decimal(14, 3)
-  posicaoOrigemId String?
-  posicaoDestinoId String?
-  motivoQuebraId String?
-  justificativa String?
-  observacao String?
-  referencia String?
-  saldoOrigemApos Decimal? @db.Decimal(14, 3)
-  saldoDestinoApos Decimal? @db.Decimal(14, 3)
-  estornoDeId String? @unique
+  inventarioId      String?
+  inventario        Inventario?      @relation(fields: [inventarioId], references: [id], onDelete: Restrict)
+  inventarioLinha   InventarioLinha?
+  id                String           @id @default(cuid())
+  empresaId         String
+  unidadeId         String
+  itemId            String
+  tipo              TipoMovimentacao
+  quantidade        Decimal          @db.Decimal(14, 3)
+  posicaoOrigemId   String?
+  posicaoDestinoId  String?
+  motivoQuebraId    String?
+  justificativa     String?
+  observacao        String?
+  referencia        String?
+  saldoOrigemApos   Decimal?         @db.Decimal(14, 3)
+  saldoDestinoApos  Decimal?         @db.Decimal(14, 3)
+  estornoDeId       String?          @unique
   chaveIdempotencia String
-  usuarioId String
-  criadoEm DateTime @default(now())
-  empresa Empresa @relation(fields: [empresaId], references: [id])
-  unidade Unidade @relation(fields: [unidadeId], references: [id])
-  item Item @relation(fields: [itemId], references: [id])
-  usuario Usuario @relation(fields: [usuarioId], references: [id])
-  posicaoOrigem Posicao? @relation("Origem", fields: [posicaoOrigemId], references: [id], onDelete: Restrict)
-  posicaoDestino Posicao? @relation("Destino", fields: [posicaoDestinoId], references: [id], onDelete: Restrict)
-  motivoQuebra MotivoQuebra? @relation(fields: [motivoQuebraId], references: [id], onDelete: Restrict)
-  estornoDe Movimentacao? @relation("Estorno", fields: [estornoDeId], references: [id], onDelete: Restrict)
-  estornadaPor Movimentacao? @relation("Estorno")
-  fotos AvariaFoto[]
+  usuarioId         String
+  criadoEm          DateTime         @default(now())
+  empresa           Empresa          @relation(fields: [empresaId], references: [id])
+  unidade           Unidade          @relation(fields: [unidadeId], references: [id])
+  item              Item             @relation(fields: [itemId], references: [id])
+  usuario           Usuario          @relation(fields: [usuarioId], references: [id])
+  posicaoOrigem     Posicao?         @relation("Origem", fields: [posicaoOrigemId], references: [id], onDelete: Restrict)
+  posicaoDestino    Posicao?         @relation("Destino", fields: [posicaoDestinoId], references: [id], onDelete: Restrict)
+  motivoQuebra      MotivoQuebra?    @relation(fields: [motivoQuebraId], references: [id], onDelete: Restrict)
+  estornoDe         Movimentacao?    @relation("Estorno", fields: [estornoDeId], references: [id], onDelete: Restrict)
+  estornadaPor      Movimentacao?    @relation("Estorno")
+  fotos             AvariaFoto[]
+
   @@unique([empresaId, chaveIdempotencia])
+  @@index([inventarioId])
   @@index([empresaId, unidadeId, criadoEm])
   @@index([itemId, criadoEm])
 }
 
 model AvariaFoto {
-  id String @id @default(cuid())
-  empresaId String
+  id             String       @id @default(cuid())
+  empresaId      String
   movimentacaoId String
-  url String
-  fileId String
-  criadoEm DateTime @default(now())
-  movimentacao Movimentacao @relation(fields: [movimentacaoId], references: [id], onDelete: Cascade)
+  url            String
+  fileId         String
+  criadoEm       DateTime     @default(now())
+  movimentacao   Movimentacao @relation(fields: [movimentacaoId], references: [id], onDelete: Cascade)
+
   @@index([movimentacaoId])
 }
 
+enum EscopoInventario {
+  GERAL
+  CATEGORIA
+  SECAO
+  ITENS
+}
+
+enum StatusInventario {
+  EM_CONTAGEM
+  EM_REVISAO
+  CONCLUIDO
+  CANCELADO
+}
+
+enum StatusLinhaInventario {
+  PENDENTE
+  CONTADA
+  CONFIRMADA
+  DISPENSADA
+}
+
+enum AjusteLinha {
+  NAO_AVALIADO
+  SEM_DIVERGENCIA
+  APLICADO
+  IGNORADO
+}
+
+enum OrigemLinha {
+  ESPERADA
+  ENCONTRADA
+}
+
+model Inventario {
+  id                        String                @id @default(cuid())
+  empresaId                 String
+  unidadeId                 String
+  codigo                    String
+  nome                      String?
+  escopo                    EscopoInventario
+  categoriaId               String?
+  secaoId                   String?
+  status                    StatusInventario      @default(EM_CONTAGEM)
+  rodadaAtual               Int                   @default(1)
+  observacao                String?
+  criadoPorId               String
+  criadoEm                  DateTime              @default(now())
+  encerradoContagemEm       DateTime?
+  concluidoEm               DateTime?
+  concluidoPorId            String?
+  canceladoEm               DateTime?
+  canceladoPorId            String?
+  justificativaCancelamento String?
+  empresa                   Empresa               @relation(fields: [empresaId], references: [id])
+  unidade                   Unidade               @relation(fields: [unidadeId], references: [id])
+  categoria                 Categoria?            @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  secao                     Secao?                @relation(fields: [secaoId], references: [id], onDelete: Restrict)
+  criadoPor                 Usuario               @relation("InventarioCriado", fields: [criadoPorId], references: [id])
+  concluidoPor              Usuario?              @relation("InventarioConcluido", fields: [concluidoPorId], references: [id], onDelete: Restrict)
+  canceladoPor              Usuario?              @relation("InventarioCancelado", fields: [canceladoPorId], references: [id], onDelete: Restrict)
+  linhas                    InventarioLinha[]
+  movimentacoes             Movimentacao[]
+  programacaoId             String?
+  automatico                Boolean               @default(false)
+  programacao               Programacao?          @relation(fields: [programacaoId], references: [id], onDelete: Restrict)
+  execucoes                 ProgramacaoExecucao[]
+
+  @@unique([empresaId, codigo])
+  @@index([empresaId, unidadeId, status])
+  @@index([programacaoId])
+}
+
+model InventarioLinha {
+  id                   String                @id @default(cuid())
+  empresaId            String
+  inventarioId         String
+  itemId               String
+  posicaoId            String?
+  origem               OrigemLinha           @default(ESPERADA)
+  status               StatusLinhaInventario @default(PENDENTE)
+  quantidadeConfirmada Decimal?              @db.Decimal(14, 3)
+  saldoReferencia      Decimal?              @db.Decimal(14, 3)
+  divergencia          Decimal?              @db.Decimal(14, 3)
+  ajusteStatus         AjusteLinha           @default(NAO_AVALIADO)
+  justificativa        String?
+  movimentacaoId       String?               @unique
+  erroAjuste           String?
+  criadoEm             DateTime              @default(now())
+  atualizadoEm         DateTime              @updatedAt
+  empresa              Empresa               @relation(fields: [empresaId], references: [id])
+  inventario           Inventario            @relation(fields: [inventarioId], references: [id], onDelete: Cascade)
+  item                 Item                  @relation(fields: [itemId], references: [id])
+  posicao              Posicao?              @relation(fields: [posicaoId], references: [id], onDelete: Restrict)
+  movimentacao         Movimentacao?         @relation(fields: [movimentacaoId], references: [id], onDelete: Restrict)
+  contagens            InventarioContagem[]
+  confirmadaEm         DateTime?
+
+  @@unique([inventarioId, itemId, posicaoId])
+  @@index([inventarioId, status])
+  @@index([empresaId, itemId])
+  @@index([empresaId, itemId, status, confirmadaEm])
+}
+
+model InventarioContagem {
+  id           String          @id @default(cuid())
+  empresaId    String
+  linhaId      String
+  rodada       Int
+  quantidade   Decimal         @db.Decimal(14, 3)
+  saldoSistema Decimal         @db.Decimal(14, 3)
+  usuarioId    String
+  criadoEm     DateTime        @default(now())
+  atualizadoEm DateTime        @updatedAt
+  empresa      Empresa         @relation(fields: [empresaId], references: [id])
+  linha        InventarioLinha @relation(fields: [linhaId], references: [id], onDelete: Cascade)
+  usuario      Usuario         @relation(fields: [usuarioId], references: [id])
+
+  @@unique([linhaId, rodada])
+}
+
 model MotivosQuebraPadrao {
-  empresaId String @id
-  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  empresaId String  @id
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+}
+
+enum TipoProgramacao {
+  PROGRAMADO
+  ROTATIVO
+}
+
+enum Recorrencia {
+  UNICA
+  SEMANAL
+  QUINZENAL
+  MENSAL
+}
+
+enum StatusExecucao {
+  CRIADO
+  PULADO
+  FALHOU
+}
+
+model Programacao {
+  id               String                @id @default(cuid())
+  empresaId        String
+  unidadeId        String
+  tipo             TipoProgramacao
+  nome             String
+  descricao        String?
+  escopo           EscopoInventario
+  categoriaId      String?
+  secaoId          String?
+  usarAltoValor    Boolean               @default(false)
+  recorrencia      Recorrencia
+  inicioEm         DateTime?
+  proximaExecucao  DateTime?
+  ultimaExecucaoEm DateTime?
+  ativa            Boolean               @default(true)
+  criadoPorId      String
+  criadoEm         DateTime              @default(now())
+  atualizadoEm     DateTime              @updatedAt
+  deletadoEm       DateTime?
+  empresa          Empresa               @relation(fields: [empresaId], references: [id])
+  unidade          Unidade               @relation(fields: [unidadeId], references: [id])
+  categoria        Categoria?            @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  secao            Secao?                @relation(fields: [secaoId], references: [id], onDelete: Restrict)
+  criadoPor        Usuario               @relation(fields: [criadoPorId], references: [id])
+  itens            ProgramacaoItem[]
+  execucoes        ProgramacaoExecucao[]
+  inventarios      Inventario[]
+
+  @@index([empresaId, unidadeId, ativa, proximaExecucao])
+  @@index([ativa, proximaExecucao])
+}
+
+model ProgramacaoItem {
+  id            String      @id @default(cuid())
+  empresaId     String
+  programacaoId String
+  itemId        String
+  criadoEm      DateTime    @default(now())
+  empresa       Empresa     @relation(fields: [empresaId], references: [id])
+  programacao   Programacao @relation(fields: [programacaoId], references: [id])
+  item          Item        @relation(fields: [itemId], references: [id])
+
+  @@unique([programacaoId, itemId])
+}
+
+model ProgramacaoExecucao {
+  manual        Boolean        @default(false)
+  id            String         @id @default(cuid())
+  empresaId     String
+  programacaoId String
+  previstaPara  DateTime
+  executadaEm   DateTime       @default(now())
+  status        StatusExecucao
+  inventarioId  String?
+  mensagem      String?
+  empresa       Empresa        @relation(fields: [empresaId], references: [id])
+  programacao   Programacao    @relation(fields: [programacaoId], references: [id])
+  inventario    Inventario?    @relation(fields: [inventarioId], references: [id], onDelete: Restrict)
+
+  @@unique([programacaoId, previstaPara])
+  @@index([programacaoId, executadaEm])
 }

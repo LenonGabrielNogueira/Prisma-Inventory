@@ -31,7 +31,7 @@ export default async function DetalheMovimentacao({
     ["Motivo de quebra", m.motivoQuebra?.nome],
     ["Justificativa", m.justificativa],
     ["Observação", m.observacao],
-    ["Referência", m.referencia],
+    ["Referência", m.inventario ? null : m.referencia],
   ];
   return (
     <>
@@ -54,6 +54,19 @@ export default async function DetalheMovimentacao({
               <dd className="break-words whitespace-pre-wrap">{valor}</dd>
             </div>
           ))}
+        {m.inventario && (
+          <div>
+            <dt className="text-sm text-slate-600">Inventário</dt>
+            <dd>
+              <Link
+                className="inline-flex min-h-11 items-center text-emerald-800 underline"
+                href={`/inventarios/${m.inventario.id}`}
+              >
+                {m.inventario.codigo}
+              </Link>
+            </dd>
+          </div>
+        )}
       </dl>
       {m.fotos.length > 0 && (
         <section className="mt-5">

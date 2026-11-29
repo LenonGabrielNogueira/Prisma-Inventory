@@ -44,6 +44,7 @@ export default async function Movimentacoes({
       tipo,
       itemId: p.itemId,
       usuarioId: p.usuarioId,
+      inventarioId: p.inventarioId,
       posicaoId: p.posicaoId === "sem-posicao" ? null : p.posicaoId,
       inicio,
       fim,

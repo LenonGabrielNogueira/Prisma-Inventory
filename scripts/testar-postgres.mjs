@@ -95,6 +95,9 @@ try {
         ["ItemPosicao", 20],
         ["MotivoQuebra", 7],
         ["Movimentacao", 45],
+        ["Inventario", 1],
+        ["Programacao", 2],
+        ["ProgramacaoExecucao", 0],
       ]) {
         const resultado = await cliente.query(
           `SELECT count(*)::int quantidade FROM "${tabela}" WHERE "empresaId" = (SELECT id FROM "Empresa" WHERE "clerkOrgId" = $1)`,
@@ -108,7 +111,7 @@ try {
     }
   }
   console.log(
-    "Seed idempotente conferido, incluindo 7 motivos de quebra e 45 movimentações.",
+    "Seed idempotente conferido, incluindo 7 motivos de quebra, 45 movimentações, 1 inventário e 2 programações sem execução.",
   );
   await rodar("node_modules/tsx/dist/cli.mjs", [
     "scripts/reconciliar-saldos.ts",

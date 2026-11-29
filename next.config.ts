@@ -14,6 +14,8 @@ const config: NextConfig = {
   outputFileTracingIncludes: {
     "/api/pdf/etiquetas": arquivosPdfkit,
     "/api/pdf/ficha/[tipo]/[id]": arquivosPdfkit,
+    "/api/pdf/inventario/[id]/folha": arquivosPdfkit,
+    "/api/pdf/inventario/[id]/relatorio": arquivosPdfkit,
   },
 };
 

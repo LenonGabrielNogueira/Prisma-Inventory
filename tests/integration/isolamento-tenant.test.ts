@@ -1,4 +1,19 @@
-import { criarContexto, limpar, temBanco, dadosItem } from "./apoio";
+import {
+  criarContexto,
+  criarContextoUnidade,
+  limpar,
+  temBanco,
+  dadosItem,
+} from "./apoio";
+import { listarAvisos } from "@/server/services/avisos";
+import {
+  criarProgramacao,
+  atualizarProgramacao,
+  alterarSituacaoProgramacao,
+  obterProgramacao,
+  listarProgramacoes,
+} from "@/server/services/programacoes";
+import { executarAgora } from "@/server/services/programacoes-execucao";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/server/db";
@@ -34,7 +49,6 @@ import { salvarUnidade, listarUnidades } from "@/server/services/unidades";
 import { buscar } from "@/server/services/busca";
 import type { Contexto } from "@/types";
 import type { ContextoUnidade } from "@/types";
-import { criarContextoUnidade } from "./apoio";
 import {
   salvarLocalizacao,
   obterLocalizacao,
@@ -53,6 +67,77 @@ import {
   obterQr,
 } from "@/server/services/qrcodes";
 import { buscarLocalizacoes } from "@/server/services/busca";
+import {
+  criarInventario,
+  listarInventarios,
+} from "@/server/services/inventarios";
+import {
+  carregarContagem,
+  registrarContagem,
+  registrarItemEncontrado,
+} from "@/server/services/inventario-contagem";
+import { aplicarAjuste } from "@/server/services/inventario-revisao";
+import { obterRevisaoInventario } from "@/server/services/inventario-relatorio";
+import { prepararInventario, revisarCom } from "./apoio-inventario";
+
+it.skipIf(!temBanco)(
+  "isola inventários por empresa e unidade em todos os estágios",
+  async () => {
+    const a = await prepararInventario();
+    const b = await prepararEstoque();
+    try {
+      const outra = await criarContextoUnidade(a.c);
+      for (const visitante of [b.c, outra]) {
+        expect((await listarInventarios(visitante)).total).toBe(0);
+        await expect(
+          carregarContagem(visitante, a.inv.id),
+        ).rejects.toMatchObject({ status: 404 });
+        await expect(
+          registrarContagem(visitante, a.inv.id, a.linha.id, {
+            rodada: 1,
+            quantidade: "3",
+          }),
+        ).rejects.toMatchObject({ status: 404 });
+      }
+      await expect(
+        listarInventarios({ ...a.c, unidadeId: b.c.unidadeId }),
+      ).rejects.toMatchObject({ status: 404 });
+      await expect(
+        criarInventario(
+          { ...a.c, unidadeId: b.c.unidadeId },
+          { escopo: "GERAL" },
+        ),
+      ).rejects.toMatchObject({ status: 404 });
+      for (const alvo of [
+        { itemId: b.item.id, posicaoId: a.a.id },
+        { itemId: a.item.id, posicaoId: b.a.id },
+      ])
+        await expect(
+          registrarItemEncontrado(a.c, a.inv.id, {
+            ...alvo,
+            rodada: 1,
+            quantidade: "3",
+          }),
+        ).rejects.toMatchObject({ status: 404 });
+      await revisarCom(a, "7");
+      for (const visitante of [b.c, outra]) {
+        await expect(
+          obterRevisaoInventario(visitante, a.inv.id),
+        ).rejects.toMatchObject({ status: 404 });
+        await expect(
+          aplicarAjuste(visitante, a.inv.id, a.linha.id),
+        ).rejects.toMatchObject({ status: 404 });
+      }
+      expect(
+        await prisma.movimentacao.count({ where: { inventarioId: a.inv.id } }),
+      ).toBe(0);
+    } finally {
+      await limpar(a.c);
+      await limpar(b.c);
+    }
+  },
+  30000,
+);
 describe.skipIf(!temBanco)("Isolamento da Fase 2", () => {
   let a: ContextoUnidade;
   let b: ContextoUnidade;
@@ -298,6 +383,49 @@ it.skipIf(!temBanco)(
     } finally {
       await limpar(a.c);
       await limpar(b.c);
+    }
+  },
+);
+
+it.skipIf(!temBanco)(
+  "isola programações, execução, histórico e avisos por empresa",
+  async () => {
+    const a = await criarContextoUnidade();
+    const b = await criarContextoUnidade();
+    const agora = new Date("2030-01-01T09:00:00Z");
+    const entrada = {
+      tipo: "PROGRAMADO",
+      escopo: "GERAL",
+      nome: "Restrita à empresa A",
+      recorrencia: "SEMANAL",
+      proximaExecucao: new Date("2030-01-02T09:00:00Z"),
+    };
+    try {
+      const p = await criarProgramacao(a, entrada, agora);
+      await executarAgora(a, p.id, agora);
+      expect((await obterProgramacao(a, p.id)).execucoes).toHaveLength(1);
+      expect(await listarAvisos(a, agora)).toHaveLength(2);
+      expect(await listarProgramacoes(b)).toEqual([]);
+      expect(await listarAvisos(b, agora)).toEqual([]);
+      await expect(obterProgramacao(b, p.id)).rejects.toMatchObject({
+        status: 404,
+      });
+      await expect(
+        atualizarProgramacao(b, p.id, entrada, agora),
+      ).rejects.toMatchObject({ status: 404 });
+      await expect(executarAgora(b, p.id, agora)).rejects.toMatchObject({
+        status: 404,
+      });
+      await expect(
+        alterarSituacaoProgramacao(b, p.id, "deletar", agora),
+      ).rejects.toMatchObject({ status: 404 });
+      expect(await obterProgramacao(a, p.id)).toMatchObject({
+        deletadoEm: null,
+        nome: entrada.nome,
+      });
+    } finally {
+      await limpar(a);
+      await limpar(b);
     }
   },
 );

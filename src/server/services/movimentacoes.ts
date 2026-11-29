@@ -85,6 +85,7 @@ function ordemBalde(a: Balde, b: Balde) {
 export async function registrarMovimentacao(
   c: ContextoUnidade,
   entrada: EntradaMovimentacao,
+  origemInventario?: { inventarioId: string; tx: Tx },
 ) {
   const resultado = movimentacaoSchema.safeParse(entrada);
   if (!resultado.success)
@@ -92,6 +93,14 @@ export async function registrarMovimentacao(
       resultado.error.issues[0]?.message ?? "Movimentação inválida.",
     );
   const d = resultado.data;
+  const inventarioId = origemInventario?.inventarioId ?? null;
+  if (
+    d.chaveIdempotencia.startsWith("inventario:") !== !!origemInventario ||
+    (origemInventario &&
+      d.tipo !== "AJUSTE_POSITIVO" &&
+      d.tipo !== "AJUSTE_NEGATIVO")
+  )
+    throw new AppError("Origem ou chave de lançamento inválida.");
   exigirPapel(
     c,
     requerGestao(d.tipo)
@@ -104,8 +113,13 @@ export async function registrarMovimentacao(
     chaveIdempotencia: d.chaveIdempotencia,
   };
   const whereId = { empresaId_chaveIdempotencia: chaveId };
-  const retornarExistente = (m: { unidadeId: string; tipo: typeof d.tipo }) => {
-    if (m.unidadeId !== c.unidadeId) throw new NaoEncontrado();
+  const retornarExistente = (m: {
+    unidadeId: string;
+    tipo: typeof d.tipo;
+    inventarioId: string | null;
+  }) => {
+    if (m.unidadeId !== c.unidadeId || m.inventarioId !== inventarioId)
+      throw new NaoEncontrado();
     if (requerGestao(m.tipo)) exigirPapel(c);
   };
   const anexos = d.tipo === "ESTORNO" ? [] : (d.fotos ?? []);
@@ -132,170 +146,181 @@ export async function registrarMovimentacao(
       throw e;
     }
   })();
-  try {
-    return await prisma.$transaction(
-      async (tx) => {
-        // O lock só serializa repetições da mesma chave na empresa. A unicidade permanece no banco.
-        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${JSON.stringify(chaveId)}, 0))`;
-        const existente = await tx.movimentacao.findUnique({ where: whereId });
-        if (existente) {
-          retornarExistente(existente);
-          return existente;
-        }
-        // Compatível com lançamentos paralelos, exclusivo contra alterações na hierarquia e alocações.
-        const unidade = await tx.$queryRaw<{ id: string }[]>`
+  const executar = async (tx: Tx) => {
+    // O lock só serializa repetições da mesma chave na empresa. A unicidade permanece no banco.
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${JSON.stringify(chaveId)}, 0))`;
+    const existente = await tx.movimentacao.findUnique({ where: whereId });
+    if (existente) {
+      retornarExistente(existente);
+      return existente;
+    }
+    // Compatível com lançamentos paralelos, exclusivo contra alterações na hierarquia e alocações.
+    const unidade = await tx.$queryRaw<{ id: string }[]>`
         SELECT id FROM "Unidade" WHERE id = ${c.unidadeId} AND "empresaId" = ${c.empresaId} AND ativa FOR SHARE`;
-        if (!unidade.length)
-          throw new NaoEncontrado(
-            "Selecione uma unidade ativa da sua empresa.",
-          );
+    if (!unidade.length)
+      throw new NaoEncontrado("Selecione uma unidade ativa da sua empresa.");
 
-        const usuario = await tx.usuario.findFirst({
-          where: { id: c.usuarioId, empresaId: c.empresaId, removidoEm: null },
-          select: { id: true },
-        });
-        if (!usuario)
-          throw new NaoEncontrado("Usuário não encontrado nesta empresa.");
+    if (
+      inventarioId &&
+      !(await tx.inventario.findFirst({
+        where: { ...base, id: inventarioId, status: "EM_REVISAO" },
+        select: { id: true },
+      }))
+    )
+      throw new NaoEncontrado(
+        "Inventário em revisão não encontrado nesta unidade.",
+      );
 
-        if (d.tipo === "ESTORNO" && !d.justificativa)
-          throw new AppError("Informe a justificativa do estorno.");
-        if (
-          (d.tipo === "AJUSTE_POSITIVO" || d.tipo === "AJUSTE_NEGATIVO") &&
-          (d.justificativa?.length ?? 0) < 10
-        )
-          throw new AppError(
-            "Informe uma justificativa com pelo menos 10 caracteres.",
-          );
+    const usuario = await tx.usuario.findFirst({
+      where: { id: c.usuarioId, empresaId: c.empresaId, removidoEm: null },
+      select: { id: true },
+    });
+    if (!usuario)
+      throw new NaoEncontrado("Usuário não encontrado nesta empresa.");
 
-        let original = null;
-        if (d.tipo === "ESTORNO") {
-          const travado = await tx.$queryRaw<{ id: string }[]>`
+    if (d.tipo === "ESTORNO" && !d.justificativa)
+      throw new AppError("Informe a justificativa do estorno.");
+    if (
+      (d.tipo === "AJUSTE_POSITIVO" || d.tipo === "AJUSTE_NEGATIVO") &&
+      (d.justificativa?.length ?? 0) < 10
+    )
+      throw new AppError(
+        "Informe uma justificativa com pelo menos 10 caracteres.",
+      );
+
+    let original = null;
+    if (d.tipo === "ESTORNO") {
+      const travado = await tx.$queryRaw<{ id: string }[]>`
           SELECT id FROM "Movimentacao" WHERE id = ${d.estornoDeId}
             AND "empresaId" = ${c.empresaId} AND "unidadeId" = ${c.unidadeId} FOR UPDATE`;
-          if (!travado.length)
-            throw new NaoEncontrado("Movimentação não encontrada.");
-          original = await tx.movimentacao.findFirstOrThrow({
-            where: { ...base, id: d.estornoDeId },
-            include: { estornadaPor: { select: { id: true } } },
-          });
-          if (original.tipo === "ESTORNO")
-            throw new ConflitoDeDados("Um estorno não pode ser estornado.");
-          if (original.estornadaPor)
-            throw new ConflitoDeDados("Esta movimentação já foi estornada.");
-        }
+      if (!travado.length)
+        throw new NaoEncontrado("Movimentação não encontrada.");
+      original = await tx.movimentacao.findFirstOrThrow({
+        where: { ...base, id: d.estornoDeId },
+        include: { estornadaPor: { select: { id: true } } },
+      });
+      if (original.tipo === "ESTORNO")
+        throw new ConflitoDeDados("Um estorno não pode ser estornado.");
+      if (original.estornadaPor)
+        throw new ConflitoDeDados("Esta movimentação já foi estornada.");
+    }
 
-        const itemId = d.tipo === "ESTORNO" ? original!.itemId : d.itemId;
-        const [item] = await tx.$queryRaw<{ unidadeMedida: string }[]>`
+    const itemId = d.tipo === "ESTORNO" ? original!.itemId : d.itemId;
+    const [item] = await tx.$queryRaw<{ unidadeMedida: string }[]>`
         SELECT "unidadeMedida" FROM "Item"
         WHERE id = ${itemId} AND "empresaId" = ${c.empresaId} AND "deletadoEm" IS NULL FOR SHARE`;
-        if (!item) throw new NaoEncontrado("Item não encontrado.");
-        const quantidade =
-          d.tipo === "ESTORNO"
-            ? original!.quantidade
-            : validarQuantidade(d.quantidade, item.unidadeMedida);
-        const tipoOriginal =
-          original?.tipo === "ESTORNO" ? undefined : original?.tipo;
-        const lados = ladosMovimentacao(d.tipo, tipoOriginal);
-        const posicaoOrigemId = lados.origem
-          ? d.tipo === "ESTORNO"
-            ? original!.posicaoDestinoId
-            : (d.posicaoOrigemId ?? null)
-          : null;
-        const posicaoDestinoId = lados.destino
-          ? d.tipo === "ESTORNO"
-            ? original!.posicaoOrigemId
-            : (d.posicaoDestinoId ?? null)
-          : null;
-        if (
-          lados.origem &&
-          lados.destino &&
-          posicaoOrigemId === posicaoDestinoId
-        )
-          throw new AppError("Origem e destino devem ser diferentes.");
+    if (!item) throw new NaoEncontrado("Item não encontrado.");
+    const quantidade =
+      d.tipo === "ESTORNO"
+        ? original!.quantidade
+        : validarQuantidade(d.quantidade, item.unidadeMedida);
+    const tipoOriginal =
+      original?.tipo === "ESTORNO" ? undefined : original?.tipo;
+    const lados = ladosMovimentacao(d.tipo, tipoOriginal);
+    const posicaoOrigemId = lados.origem
+      ? d.tipo === "ESTORNO"
+        ? original!.posicaoDestinoId
+        : (d.posicaoOrigemId ?? null)
+      : null;
+    const posicaoDestinoId = lados.destino
+      ? d.tipo === "ESTORNO"
+        ? original!.posicaoOrigemId
+        : (d.posicaoDestinoId ?? null)
+      : null;
+    if (lados.origem && lados.destino && posicaoOrigemId === posicaoDestinoId)
+      throw new AppError("Origem e destino devem ser diferentes.");
 
-        const fornecidas =
-          d.tipo === "ESTORNO" ? [] : [d.posicaoOrigemId, d.posicaoDestinoId];
-        const ids = [
-          ...new Set(
-            [posicaoOrigemId, posicaoDestinoId, ...fornecidas].filter(
-              (id): id is string => id !== null && id !== undefined,
-            ),
-          ),
-        ];
-        const posicoes = await tx.posicao.findMany({
-          where: { ...base, id: { in: ids }, deletadoEm: null },
-          select: { id: true, codigo: true },
-        });
-        if (posicoes.length !== ids.length)
-          throw new NaoEncontrado("Posição não encontrada nesta unidade.");
+    const fornecidas =
+      d.tipo === "ESTORNO" ? [] : [d.posicaoOrigemId, d.posicaoDestinoId];
+    const ids = [
+      ...new Set(
+        [posicaoOrigemId, posicaoDestinoId, ...fornecidas].filter(
+          (id): id is string => id !== null && id !== undefined,
+        ),
+      ),
+    ];
+    const posicoes = await tx.posicao.findMany({
+      where: { ...base, id: { in: ids }, deletadoEm: null },
+      select: { id: true, codigo: true },
+    });
+    if (posicoes.length !== ids.length)
+      throw new NaoEncontrado("Posição não encontrada nesta unidade.");
 
-        const motivoQuebraId = d.tipo === "QUEBRA" ? d.motivoQuebraId : null;
-        if (d.tipo === "QUEBRA") {
-          if (!motivoQuebraId)
-            throw new AppError("Selecione o motivo da quebra.");
-          const motivos = await tx.$queryRaw<{ id: string }[]>`
+    const motivoQuebraId = d.tipo === "QUEBRA" ? d.motivoQuebraId : null;
+    if (d.tipo === "QUEBRA") {
+      if (!motivoQuebraId) throw new AppError("Selecione o motivo da quebra.");
+      const motivos = await tx.$queryRaw<{ id: string }[]>`
           SELECT id FROM "MotivoQuebra" WHERE id = ${motivoQuebraId} AND "empresaId" = ${c.empresaId}
             AND ativo AND "deletadoEm" IS NULL FOR SHARE`;
-          if (!motivos.length)
-            throw new NaoEncontrado("Motivo de quebra ativo não encontrado.");
-        }
+      if (!motivos.length)
+        throw new NaoEncontrado("Motivo de quebra ativo não encontrado.");
+    }
 
-        const baldes: Balde[] = [];
-        const codigo = (id: string | null) =>
-          posicoes.find((p) => p.id === id)?.codigo ?? "Sem posição";
-        if (lados.origem)
-          baldes.push({
-            lado: "origem",
-            posicaoId: posicaoOrigemId,
-            codigo: codigo(posicaoOrigemId),
-          });
-        if (lados.destino)
-          baldes.push({
-            lado: "destino",
-            posicaoId: posicaoDestinoId,
-            codigo: codigo(posicaoDestinoId),
-          });
-        const saldos: Partial<Record<Balde["lado"], Prisma.Decimal>> = {};
-        for (const balde of baldes.sort(ordemBalde)) {
-          saldos[balde.lado] = await alterarSaldo(
-            tx,
-            { ...base, itemId },
-            balde,
-            quantidade,
-            d.tipo === "ESTORNO",
-          );
-        }
-        if (posicaoDestinoId !== null) {
-          await tx.itemPosicao.createMany({
-            data: { ...base, itemId, posicaoId: posicaoDestinoId },
-            skipDuplicates: true,
-          });
-        }
-        return tx.movimentacao.create({
-          data: {
-            ...base,
-            itemId,
-            tipo: d.tipo,
-            quantidade,
-            posicaoOrigemId,
-            posicaoDestinoId,
-            motivoQuebraId,
-            justificativa: d.justificativa || null,
-            observacao: d.tipo === "ESTORNO" ? null : d.observacao || null,
-            referencia: d.tipo === "ESTORNO" ? null : d.referencia || null,
-            saldoOrigemApos: saldos.origem,
-            saldoDestinoApos: saldos.destino,
-            estornoDeId: original?.id,
-            chaveIdempotencia: d.chaveIdempotencia,
-            usuarioId: c.usuarioId,
-            fotos: fotos.length
-              ? { create: fotos.map((f) => ({ ...f, empresaId: c.empresaId })) }
-              : undefined,
-          },
-        });
+    const baldes: Balde[] = [];
+    const codigo = (id: string | null) =>
+      posicoes.find((p) => p.id === id)?.codigo ?? "Sem posição";
+    if (lados.origem)
+      baldes.push({
+        lado: "origem",
+        posicaoId: posicaoOrigemId,
+        codigo: codigo(posicaoOrigemId),
+      });
+    if (lados.destino)
+      baldes.push({
+        lado: "destino",
+        posicaoId: posicaoDestinoId,
+        codigo: codigo(posicaoDestinoId),
+      });
+    const saldos: Partial<Record<Balde["lado"], Prisma.Decimal>> = {};
+    for (const balde of baldes.sort(ordemBalde)) {
+      saldos[balde.lado] = await alterarSaldo(
+        tx,
+        { ...base, itemId },
+        balde,
+        quantidade,
+        d.tipo === "ESTORNO",
+      );
+    }
+    if (posicaoDestinoId !== null) {
+      await tx.itemPosicao.createMany({
+        data: { ...base, itemId, posicaoId: posicaoDestinoId },
+        skipDuplicates: true,
+      });
+    }
+    const [{ instante }] = await tx.$queryRaw<
+      { instante: Date }[]
+    >`SELECT clock_timestamp() AS instante`;
+    return tx.movimentacao.create({
+      data: {
+        ...base,
+        itemId,
+        tipo: d.tipo,
+        quantidade,
+        posicaoOrigemId,
+        posicaoDestinoId,
+        motivoQuebraId,
+        justificativa: d.justificativa || null,
+        observacao: d.tipo === "ESTORNO" ? null : d.observacao || null,
+        referencia: d.tipo === "ESTORNO" ? null : d.referencia || null,
+        saldoOrigemApos: saldos.origem,
+        saldoDestinoApos: saldos.destino,
+        estornoDeId: original?.id,
+        inventarioId,
+        criadoEm: instante,
+        chaveIdempotencia: d.chaveIdempotencia,
+        usuarioId: c.usuarioId,
+        fotos: fotos.length
+          ? { create: fotos.map((f) => ({ ...f, empresaId: c.empresaId })) }
+          : undefined,
       },
-      { maxWait: 60000, timeout: 30000 },
-    );
+    });
+  };
+  if (origemInventario) return executar(origemInventario.tx);
+  try {
+    return await prisma.$transaction(executar, {
+      maxWait: 60000,
+      timeout: 30000,
+    });
   } catch (e) {
     if (
       e instanceof Prisma.PrismaClientKnownRequestError &&
@@ -326,6 +351,7 @@ const incluirHistorico = {
   motivoQuebra: { select: { nome: true } },
   estornoDe: { select: { id: true, tipo: true } },
   estornadaPor: { select: { id: true } },
+  inventario: { select: { id: true, codigo: true } },
 } satisfies Prisma.MovimentacaoInclude;
 
 export type LinhaMovimentacao = Prisma.MovimentacaoGetPayload<{
@@ -335,6 +361,7 @@ export type FiltroMovimentacao = {
   tipo?: LinhaMovimentacao["tipo"];
   itemId?: string;
   usuarioId?: string;
+  inventarioId?: string;
   posicaoId?: string | null;
   inicio?: Date;
   fim?: Date;
@@ -349,6 +376,7 @@ export async function listarMovimentacoes(
     tipo: f.tipo,
     itemId: f.itemId,
     usuarioId: f.usuarioId,
+    inventarioId: f.inventarioId,
     criadoEm: { gte: f.inicio, lt: f.fim },
     ...(f.posicaoId === undefined
       ? {}
@@ -389,7 +417,7 @@ export async function obterMovimentacao(c: ContextoUnidade, id: string) {
 
 export async function opcoesHistorico(c: ContextoUnidade) {
   const base = filtroUnidade(c);
-  const [itens, posicoes, usuarios] = await Promise.all([
+  const [itens, posicoes, usuarios, inventarios] = await Promise.all([
     prisma.item.findMany({
       where: { empresaId: c.empresaId, movimentacoes: { some: base } },
       select: { id: true, nome: true, codigoInterno: true },
@@ -412,8 +440,14 @@ export async function opcoesHistorico(c: ContextoUnidade) {
       select: { id: true, nome: true, clerkId: true },
       orderBy: [{ nome: "asc" }, { clerkId: "asc" }],
     }),
+    prisma.inventario.findMany({
+      where: { ...base, movimentacoes: { some: base } },
+      select: { id: true, codigo: true },
+      orderBy: { codigo: "desc" },
+    }),
   ]);
   return {
+    inventarios,
     itens: itens.map((i) => ({
       id: i.id,
       nome: i.nome + " · #" + i.codigoInterno,
