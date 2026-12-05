@@ -3,6 +3,56 @@ import { expect, it } from "vitest";
 import { prisma } from "@/server/db";
 import { listarAvisos } from "@/server/services/avisos";
 import { criarProgramacao } from "@/server/services/programacoes";
+import { prepararTransferencia } from "./apoio-transferencia";
+import { receberTransferencia } from "@/server/services/transferencias";
+
+it.skipIf(!temBanco)(
+  "avisa atrasos no destino e divergências apenas à gestão das unidades envolvidas",
+  async () => {
+    const f = await prepararTransferencia();
+    const terceira = await criarContextoUnidade(f.c);
+    try {
+      await f.lancar({ tipo: "ENTRADA", quantidade: "3" });
+      const [atrasada, divergente, recente] = [
+        await f.enviar(),
+        await f.enviar(),
+        await f.enviar(),
+      ];
+      await receberTransferencia(f.destino, {
+        id: divergente.id,
+        itens: [{ id: divergente.itens[0].id, quantidadeRecebida: "0" }],
+      });
+      const agora = new Date("2030-01-10T12:00:00Z");
+      await prisma.transferencia.update({
+        where: { id: atrasada.id },
+        data: { enviadoEm: new Date("2030-01-06T12:00:00Z") },
+      });
+      await prisma.transferencia.update({
+        where: { id: divergente.id },
+        data: { enviadoEm: new Date("2030-01-09T12:00:00Z") },
+      });
+      await prisma.transferencia.update({
+        where: { id: recente.id },
+        data: { enviadoEm: new Date("2030-01-07T12:00:00Z") },
+      });
+      expect(
+        (await listarAvisos({ ...f.destino, papel: "ESTOQUISTA" }, agora)).map(
+          (a) => a.id,
+        ),
+      ).toEqual([atrasada.id]);
+      expect((await listarAvisos(f.destino, agora)).map((a) => a.id)).toEqual([
+        atrasada.id,
+        divergente.id,
+      ]);
+      expect((await listarAvisos(f.c, agora)).map((a) => a.id)).toEqual([
+        divergente.id,
+      ]);
+      expect(await listarAvisos(terceira, agora)).toEqual([]);
+    } finally {
+      await limpar(f.c);
+    }
+  },
+);
 
 it.skipIf(!temBanco)(
   "deriva avisos com motivos e datas somente na unidade atual",

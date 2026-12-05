@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { IScannerControls } from "@zxing/browser";
 import { interpretarLeitura } from "@/lib/leitura";
+import { interceptarEnter } from "@/lib/teclado";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 export function LeitorCamera({
@@ -138,6 +139,13 @@ export function LeitorCamera({
       );
     }
   }
+  function confirmarCodigo(codigo: string) {
+    if (!codigo) {
+      setErro("Informe o código.");
+      return;
+    }
+    void resolver(codigo);
+  }
   return (
     <div className="max-w-2xl space-y-5">
       <section className="rounded-xl border bg-white p-5">
@@ -163,27 +171,27 @@ export function LeitorCamera({
           Aponte para um QR de localização ou para o código de um item.
         </p>
       </section>
-      <form
-        className="formulario"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void resolver(texto);
-        }}
-      >
+      <div className="formulario">
         <label>
           Digitar ou colar código
           <Input
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
+            onKeyDown={(e) => {
+              if (interceptarEnter(e)) confirmarCodigo(e.currentTarget.value);
+            }}
             maxLength={2048}
             placeholder="URL do QR, código de barras ou código interno"
-            required
           />
         </label>
-        <Button disabled={ocupado}>
+        <Button
+          type="button"
+          disabled={ocupado}
+          onClick={() => confirmarCodigo(texto)}
+        >
           {ocupado ? "Consultando…" : aoLer ? "Usar código" : "Abrir código"}
         </Button>
-      </form>
+      </div>
       {erro && (
         <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800">
           {erro}

@@ -94,7 +94,9 @@ try {
         ["QRCode", 8],
         ["ItemPosicao", 20],
         ["MotivoQuebra", 7],
-        ["Movimentacao", 45],
+        ["Movimentacao", 46],
+        ["Transferencia", 1],
+        ["TransferenciaItem", 1],
         ["Inventario", 1],
         ["Programacao", 2],
         ["ProgramacaoExecucao", 0],
@@ -111,7 +113,7 @@ try {
     }
   }
   console.log(
-    "Seed idempotente conferido, incluindo 7 motivos de quebra, 45 movimentações, 1 inventário e 2 programações sem execução.",
+    "Seed idempotente conferido, incluindo 46 movimentações e 1 transferência.",
   );
   await rodar("node_modules/tsx/dist/cli.mjs", [
     "scripts/reconciliar-saldos.ts",

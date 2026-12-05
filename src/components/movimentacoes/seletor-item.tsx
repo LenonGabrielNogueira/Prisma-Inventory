@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { LeitorCamera } from "@/components/escanear/leitor-camera";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { interceptarEnter } from "@/lib/teclado";
 import type { ResultadoBusca } from "@/server/services/busca";
 
 type ItemSelecionavel = Omit<ResultadoBusca, "saldo">;
@@ -74,6 +75,7 @@ export function SeletorItem({
           value={busca}
           maxLength={100}
           onChange={(e) => setBusca(e.target.value)}
+          onKeyDown={interceptarEnter}
           placeholder="Nome, código interno ou código de barras"
         />
       </label>

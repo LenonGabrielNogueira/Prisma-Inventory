@@ -9,10 +9,14 @@ import { inflateSync } from "node:zlib";
 import { prepararInventario, revisarCom } from "./apoio-inventario";
 import { GET as folhaInventario } from "@/app/api/pdf/inventario/[id]/folha/route";
 import { GET as relatorioInventario } from "@/app/api/pdf/inventario/[id]/relatorio/route";
+import { GET as romaneio } from "@/app/api/pdf/transferencia/[id]/romaneio/route";
+import { prepararTransferencia } from "./apoio-transferencia";
+import { receberTransferencia } from "@/server/services/transferencias";
 
 const { contextoPdf } = vi.hoisted(() => ({
   contextoPdf: vi.fn<() => Promise<ContextoUnidade>>(),
 }));
+vi.mock("@/server/contexto", () => ({ getContexto: contextoPdf }));
 vi.mock("@/server/tela-localizacao", () => ({
   contextoLocalizacao: contextoPdf,
 }));
@@ -35,6 +39,65 @@ function textoPdf(pdf: Buffer) {
     })
     .join(" ");
 }
+
+it.skipIf(!temBanco)(
+  "romaneio contém referência, itens, assinaturas e quantidades recebidas e isola empresas",
+  async () => {
+    const f = await prepararTransferencia();
+    const outra = await criarContextoUnidade();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await f.lancar({
+        tipo: "ENTRADA",
+        quantidade: "2",
+        posicaoDestinoId: f.a.id,
+      });
+      const t = await f.enviar({
+        referencia: "Documento TRF",
+        itens: [
+          {
+            itemId: f.item.id,
+            posicaoOrigemId: f.a.id,
+            quantidade: "2",
+          },
+        ],
+      });
+      await receberTransferencia(f.destino, {
+        id: t.id,
+        itens: [{ id: t.itens[0].id, quantidadeRecebida: "1" }],
+      });
+      const req = new Request("http://localhost/api/pdf/transferencia");
+      const params = { params: Promise.resolve({ id: t.id }) };
+      contextoPdf.mockResolvedValue({ ...f.c, papel: "ESTOQUISTA" });
+      const response = await romaneio(req, params);
+      expect(response.status).toBe(200);
+      const pdf = textoPdf(Buffer.from(await response.arrayBuffer())).replace(
+        /\s+/g,
+        " ",
+      );
+      for (const termo of [
+        t.codigo,
+        f.a.codigo,
+        f.item.codigoInterno,
+        f.item.nome,
+        "Documento TRF",
+        "Assinatura",
+        "Recebida",
+        "2 UN",
+        "1 UN",
+      ])
+        expect(pdf).toContain(termo);
+      contextoPdf.mockResolvedValue(outra);
+      expect((await romaneio(req, params)).status).toBe(404);
+    } finally {
+      contextoPdf.mockReset();
+      log.mockRestore();
+      await limpar(f.c);
+      await limpar(outra);
+    }
+  },
+  30000,
+);
 
 it.skipIf(!temBanco)(
   "rotas de PDF de inventário respeitam cegueira, papéis e empresa",

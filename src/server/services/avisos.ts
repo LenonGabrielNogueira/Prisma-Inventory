@@ -5,7 +5,12 @@ import { validarUnidade } from "./unidades";
 
 export type AvisoInventario = {
   id: string;
-  tipo: "EXECUCAO" | "INVENTARIO_ABERTO" | "PROXIMA_EXECUCAO";
+  tipo:
+    | "EXECUCAO"
+    | "INVENTARIO_ABERTO"
+    | "PROXIMA_EXECUCAO"
+    | "TRANSFERENCIA_ATRASADA"
+    | "TRANSFERENCIA_DIVERGENTE";
   data: Date;
   titulo: string;
   motivo: string | null;
@@ -21,7 +26,7 @@ export async function listarAvisos(
   await validarUnidade(c, c.unidadeId);
   const unidade = filtroUnidade(c);
   const limite = new Date(+agora - SETE_DIAS);
-  const [execucoes, inventarios, proximas] = await Promise.all([
+  const [execucoes, inventarios, proximas, transferencias] = await Promise.all([
     prisma.programacaoExecucao.findMany({
       where: {
         empresaId: c.empresaId,
@@ -51,8 +56,54 @@ export async function listarAvisos(
       select: { id: true, nome: true, proximaExecucao: true },
       orderBy: { proximaExecucao: "asc" },
     }),
+    prisma.transferencia.findMany({
+      where: {
+        empresaId: c.empresaId,
+        OR: [
+          {
+            status: "EM_TRANSITO",
+            unidadeDestinoId: c.unidadeId,
+            enviadoEm: { lt: new Date(+agora - 3 * 86400000) },
+          },
+          ...(c.papel === "ESTOQUISTA"
+            ? []
+            : [
+                {
+                  status: "COM_DIVERGENCIA" as const,
+                  OR: [
+                    { unidadeOrigemId: c.unidadeId },
+                    { unidadeDestinoId: c.unidadeId },
+                  ],
+                },
+              ]),
+        ],
+      },
+      select: {
+        id: true,
+        codigo: true,
+        status: true,
+        enviadoEm: true,
+        recebidoEm: true,
+      },
+      orderBy: [{ enviadoEm: "asc" }, { id: "asc" }],
+    }),
   ]);
   return [
+    ...transferencias.map((t): AvisoInventario => ({
+      id: t.id,
+      tipo:
+        t.status === "EM_TRANSITO"
+          ? "TRANSFERENCIA_ATRASADA"
+          : "TRANSFERENCIA_DIVERGENTE",
+      data: t.recebidoEm ?? t.enviadoEm,
+      titulo:
+        t.codigo +
+        (t.status === "EM_TRANSITO"
+          ? " · Em trânsito há mais de 3 dias"
+          : " · Divergência pendente"),
+      motivo: null,
+      href: "/transferencias/" + t.id,
+    })),
     ...execucoes.map((e): AvisoInventario => ({
       id: e.id,
       tipo: "EXECUCAO",

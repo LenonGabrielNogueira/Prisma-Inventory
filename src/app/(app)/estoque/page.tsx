@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ExportarMenu } from "@/components/exportar/exportar-menu";
+import { filtrosEstoqueSchema } from "@/lib/validacao/filtros-listas";
 import { Button } from "@/components/ui/button";
 import { EstadoVazio } from "@/components/comum/estado-vazio";
 import { SaldoTabela } from "@/components/estoque/saldo-tabela";
@@ -18,9 +20,7 @@ export default async function Estoque({
     return (
       <EstadoVazio texto="Cadastre e selecione uma unidade ativa para consultar o estoque." />
     );
-  const categoriaId =
-    typeof query.categoriaId === "string" ? query.categoriaId : undefined;
-  const comSaldo = query.comSaldo === "1";
+  const { categoriaId, comSaldo } = filtrosEstoqueSchema.parse(query);
   const [categorias, itens] = await Promise.all([
     listarCategorias(c),
     listarEstoque(unidade, { categoriaId: categoriaId || undefined, comSaldo }),
@@ -29,6 +29,7 @@ export default async function Estoque({
     <>
       <div className="titulo">
         <h1>Estoque</h1>
+        <ExportarMenu recurso="estoque" />
         <Button asChild>
           <Link href="/movimentacoes">Movimentações</Link>
         </Button>

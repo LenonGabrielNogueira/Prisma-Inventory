@@ -120,3 +120,22 @@ Os testes cobrem os ciclos no horário de São Paulo, a retomada do dia 31, o sa
 3. Como ESTOQUISTA, confira programações, histórico e avisos. Compare a listagem de avisos ao trocar de unidade.
 4. Em Inventários, crie um inventário manual com **Itens específicos**. No catálogo, filtre itens marcados e desmarcados como **Alto valor**.
 5. Para conferir o cron integrado, sincronize o app conforme o README, agende uma execução e verifique o resultado pelo histórico e pelo painel do Inngest.
+
+## Fase 6 · Transferências e exportações
+
+- `npm run test:postgres` aplica as duas migrations da Fase 6 separadamente, executa o seed duas vezes, confere um único documento de exemplo e roda a reconciliação e o Vitest com PostgreSQL local.
+- Os novos testes verificam rollback por saldo, envios paralelos até o limite do estoque, unicidade de código, recebimento simultâneo, cancelamento, conservação por saldo, trânsito e perdas, avisos, permissões, isolamento, CSV e PDFs.
+- Após `npm run build`, confira as duas rotas com `Select-String -LiteralPath '.next/server/app/api/exportar/[recurso]/route.js.nft.json', '.next/server/app/api/pdf/transferencia/[id]/romaneio/route.js.nft.json' -Pattern 'standardGlyphNames'`.
+
+### Resultados locais
+
+- As duas migrations foram aplicadas em PostgreSQL real. O seed executado duas vezes manteve uma transferência e a reconciliação retornou sem divergências.
+- O Vitest passou com 134 testes em 37 arquivos.
+- As duas rotas incluíram `standardGlyphNames` nos manifestos de rastreamento. As amostras de exportação em A4 paisagem e de romaneio em A4 retrato foram conferidas em duas páginas.
+
+### Conferência em ambiente autenticado
+
+1. Abra **Transferências** na sidebar e na gaveta mobile. Envie de uma unidade, abra o detalhe e use o atalho para trocar para o destino.
+2. Faça um recebimento com diferença. Pela gestão, registre uma perda e uma devolução em linhas distintas. Confira os lançamentos, os avisos e o trânsito na aba **Estoque** do item.
+3. Em uma lista com filtros, baixe CSV e PDF. No celular, abra **Compartilhar** e confira o diálogo do sistema. Cancele e verifique que nenhum erro é exibido.
+4. No ambiente de destino, execute as migrations e abra os dois tipos de PDF em sessão autenticada.

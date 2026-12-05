@@ -50,6 +50,10 @@ export async function limpar(c: Contexto) {
     where: { empresaId: c.empresaId, tipo: "ESTORNO" },
   });
   await prisma.movimentacao.deleteMany({ where: { empresaId: c.empresaId } });
+  await prisma.transferenciaItem.deleteMany({
+    where: { empresaId: c.empresaId },
+  });
+  await prisma.transferencia.deleteMany({ where: { empresaId: c.empresaId } });
   await prisma.inventario.deleteMany({ where: { empresaId: c.empresaId } });
   await prisma.programacao.deleteMany({ where: { empresaId: c.empresaId } });
   await prisma.saldo.deleteMany({ where: { empresaId: c.empresaId } });

@@ -74,25 +74,27 @@ model Prateleira {
 }
 
 model Posicao {
-  inventarioLinhas     InventarioLinha[]
-  saldos               Saldo[]
-  movimentacoesOrigem  Movimentacao[]    @relation("Origem")
-  movimentacoesDestino Movimentacao[]    @relation("Destino")
-  id                   String            @id @default(cuid())
-  empresaId            String
-  unidadeId            String
-  prateleiraId         String
-  codigo               String
-  descricao            String?
-  ordem                Int
-  criadoEm             DateTime          @default(now())
-  atualizadoEm         DateTime          @updatedAt
-  deletadoEm           DateTime?
-  empresa              Empresa           @relation(fields: [empresaId], references: [id])
-  unidade              Unidade           @relation(fields: [unidadeId], references: [id])
-  prateleira           Prateleira        @relation(fields: [prateleiraId], references: [id])
-  itens                ItemPosicao[]
-  qrCode               QRCode?
+  transferenciasOrigem  TransferenciaItem[] @relation("TransferenciaPosicaoOrigem")
+  transferenciasDestino TransferenciaItem[] @relation("TransferenciaPosicaoDestino")
+  inventarioLinhas      InventarioLinha[]
+  saldos                Saldo[]
+  movimentacoesOrigem   Movimentacao[]      @relation("Origem")
+  movimentacoesDestino  Movimentacao[]      @relation("Destino")
+  id                    String              @id @default(cuid())
+  empresaId             String
+  unidadeId             String
+  prateleiraId          String
+  codigo                String
+  descricao             String?
+  ordem                 Int
+  criadoEm              DateTime            @default(now())
+  atualizadoEm          DateTime            @updatedAt
+  deletadoEm            DateTime?
+  empresa               Empresa             @relation(fields: [empresaId], references: [id])
+  unidade               Unidade             @relation(fields: [unidadeId], references: [id])
+  prateleira            Prateleira          @relation(fields: [prateleiraId], references: [id])
+  itens                 ItemPosicao[]
+  qrCode                QRCode?
 
   @@unique([unidadeId, codigo])
   @@index([empresaId, unidadeId, prateleiraId])
@@ -158,6 +160,9 @@ enum TipoCodigoBarras {
 }
 
 model Empresa {
+  proxTransferencia    Int                   @default(1)
+  transferencias       Transferencia[]
+  transferenciaItens   TransferenciaItem[]
   proxInventario       Int                   @default(1)
   inventarios          Inventario[]
   inventarioLinhas     InventarioLinha[]
@@ -190,14 +195,16 @@ model Empresa {
 }
 
 model Unidade {
-  inventarios   Inventario[]
-  saldos        Saldo[]
-  movimentacoes Movimentacao[]
-  secoes        Secao[]
-  modulos       Modulo[]
-  prateleiras   Prateleira[]
-  posicoes      Posicao[]
-  alocacoes     ItemPosicao[]
+  transferenciasEnviadas  Transferencia[] @relation("TransferenciaOrigem")
+  transferenciasRecebidas Transferencia[] @relation("TransferenciaDestino")
+  inventarios             Inventario[]
+  saldos                  Saldo[]
+  movimentacoes           Movimentacao[]
+  secoes                  Secao[]
+  modulos                 Modulo[]
+  prateleiras             Prateleira[]
+  posicoes                Posicao[]
+  alocacoes               ItemPosicao[]
 
   id           String        @id @default(cuid())
   empresaId    String
@@ -212,19 +219,22 @@ model Unidade {
 }
 
 model Usuario {
-  inventariosCriados    Inventario[]         @relation("InventarioCriado")
-  inventariosConcluidos Inventario[]         @relation("InventarioConcluido")
-  inventariosCancelados Inventario[]         @relation("InventarioCancelado")
-  inventarioContagens   InventarioContagem[]
-  movimentacoes         Movimentacao[]
-  removidoEm            DateTime?
-  nome                  String?
-  id                    String               @id @default(cuid())
-  clerkId               String
-  empresaId             String
-  papel                 Papel                @default(ESTOQUISTA)
-  empresa               Empresa              @relation(fields: [empresaId], references: [id])
-  programacoes          Programacao[]
+  transferenciasCriadas    Transferencia[]      @relation("TransferenciaCriada")
+  transferenciasRecebidas  Transferencia[]      @relation("TransferenciaRecebida")
+  transferenciasCanceladas Transferencia[]      @relation("TransferenciaCancelada")
+  inventariosCriados       Inventario[]         @relation("InventarioCriado")
+  inventariosConcluidos    Inventario[]         @relation("InventarioConcluido")
+  inventariosCancelados    Inventario[]         @relation("InventarioCancelado")
+  inventarioContagens      InventarioContagem[]
+  movimentacoes            Movimentacao[]
+  removidoEm               DateTime?
+  nome                     String?
+  id                       String               @id @default(cuid())
+  clerkId                  String
+  empresaId                String
+  papel                    Papel                @default(ESTOQUISTA)
+  empresa                  Empresa              @relation(fields: [empresaId], references: [id])
+  programacoes             Programacao[]
 
   @@unique([clerkId, empresaId])
   @@index([empresaId])
@@ -248,28 +258,29 @@ model Categoria {
 }
 
 model Item {
-  inventarioLinhas InventarioLinha[]
-  saldos           Saldo[]
-  movimentacoes    Movimentacao[]
-  posicoes         ItemPosicao[]
-  id               String            @id @default(cuid())
-  empresaId        String
-  categoriaId      String?
-  codigoInterno    String
-  nome             String
-  descricao        String?
-  unidadeMedida    String            @default("UN")
-  valorUnitario    Decimal?          @db.Decimal(12, 2)
-  altoValor        Boolean           @default(false)
-  imagemUrl        String?
-  ativo            Boolean           @default(true)
-  criadoEm         DateTime          @default(now())
-  atualizadoEm     DateTime          @updatedAt
-  deletadoEm       DateTime?
-  empresa          Empresa           @relation(fields: [empresaId], references: [id])
-  categoria        Categoria?        @relation(fields: [categoriaId], references: [id])
-  codigosBarras    CodigoBarras[]
-  programacaoItens ProgramacaoItem[]
+  transferenciaItens TransferenciaItem[]
+  inventarioLinhas   InventarioLinha[]
+  saldos             Saldo[]
+  movimentacoes      Movimentacao[]
+  posicoes           ItemPosicao[]
+  id                 String              @id @default(cuid())
+  empresaId          String
+  categoriaId        String?
+  codigoInterno      String
+  nome               String
+  descricao          String?
+  unidadeMedida      String              @default("UN")
+  valorUnitario      Decimal?            @db.Decimal(12, 2)
+  altoValor          Boolean             @default(false)
+  imagemUrl          String?
+  ativo              Boolean             @default(true)
+  criadoEm           DateTime            @default(now())
+  atualizadoEm       DateTime            @updatedAt
+  deletadoEm         DateTime?
+  empresa            Empresa             @relation(fields: [empresaId], references: [id])
+  categoria          Categoria?          @relation(fields: [categoriaId], references: [id])
+  codigosBarras      CodigoBarras[]
+  programacaoItens   ProgramacaoItem[]
 
   @@unique([empresaId, codigoInterno])
   @@index([empresaId, categoriaId])
@@ -298,6 +309,8 @@ enum TipoMovimentacao {
   AJUSTE_POSITIVO
   AJUSTE_NEGATIVO
   ESTORNO
+  SAIDA_TRANSFERENCIA
+  ENTRADA_TRANSFERENCIA
 }
 
 model Saldo {
@@ -334,6 +347,8 @@ model MotivoQuebra {
 }
 
 model Movimentacao {
+  transferenciaId   String?
+  transferencia     Transferencia?   @relation(fields: [transferenciaId], references: [id], onDelete: Restrict)
   inventarioId      String?
   inventario        Inventario?      @relation(fields: [inventarioId], references: [id], onDelete: Restrict)
   inventarioLinha   InventarioLinha?
@@ -368,8 +383,72 @@ model Movimentacao {
 
   @@unique([empresaId, chaveIdempotencia])
   @@index([inventarioId])
+  @@index([transferenciaId])
   @@index([empresaId, unidadeId, criadoEm])
   @@index([itemId, criadoEm])
+}
+
+enum StatusTransferencia {
+  EM_TRANSITO
+  RECEBIDA
+  COM_DIVERGENCIA
+  CANCELADA
+}
+
+model Transferencia {
+  id                        String              @id @default(cuid())
+  empresaId                 String
+  codigo                    String
+  unidadeOrigemId           String
+  unidadeDestinoId          String
+  status                    StatusTransferencia @default(EM_TRANSITO)
+  observacao                String?
+  referencia                String?
+  criadoPorId               String
+  enviadoEm                 DateTime            @default(now())
+  recebidoPorId             String?
+  recebidoEm                DateTime?
+  canceladoPorId            String?
+  canceladoEm               DateTime?
+  justificativaCancelamento String?
+  chaveIdempotencia         String
+  empresa                   Empresa             @relation(fields: [empresaId], references: [id])
+  unidadeOrigem             Unidade             @relation("TransferenciaOrigem", fields: [unidadeOrigemId], references: [id])
+  unidadeDestino            Unidade             @relation("TransferenciaDestino", fields: [unidadeDestinoId], references: [id])
+  criadoPor                 Usuario             @relation("TransferenciaCriada", fields: [criadoPorId], references: [id])
+  recebidoPor               Usuario?            @relation("TransferenciaRecebida", fields: [recebidoPorId], references: [id], onDelete: Restrict)
+  canceladoPor              Usuario?            @relation("TransferenciaCancelada", fields: [canceladoPorId], references: [id], onDelete: Restrict)
+  itens                     TransferenciaItem[]
+  movimentacoes             Movimentacao[]
+
+  @@unique([empresaId, codigo])
+  @@unique([empresaId, chaveIdempotencia])
+  @@index([empresaId, unidadeOrigemId, status])
+  @@index([empresaId, unidadeDestinoId, status])
+}
+
+model TransferenciaItem {
+  id                       String        @id @default(cuid())
+  empresaId                String
+  transferenciaId          String
+  itemId                   String
+  quantidadeEnviada        Decimal       @db.Decimal(14, 3)
+  posicaoOrigemId          String?
+  posicaoDestinoId         String?
+  quantidadeRecebida       Decimal?      @db.Decimal(14, 3)
+  quantidadePerdida        Decimal       @default(0) @db.Decimal(14, 3)
+  quantidadeDevolvida      Decimal       @default(0) @db.Decimal(14, 3)
+  justificativaDivergencia String?
+  criadoEm                 DateTime      @default(now())
+  empresa                  Empresa       @relation(fields: [empresaId], references: [id])
+  transferencia            Transferencia @relation(fields: [transferenciaId], references: [id])
+  item                     Item          @relation(fields: [itemId], references: [id])
+  posicaoOrigem            Posicao?      @relation("TransferenciaPosicaoOrigem", fields: [posicaoOrigemId], references: [id], onDelete: Restrict)
+  posicaoDestino           Posicao?      @relation("TransferenciaPosicaoDestino", fields: [posicaoDestinoId], references: [id], onDelete: Restrict)
+
+  @@unique([transferenciaId, itemId, posicaoOrigemId])
+  @@index([transferenciaId])
+  @@index([empresaId, itemId])
 }
 
 model AvariaFoto {

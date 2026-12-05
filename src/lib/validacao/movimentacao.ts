@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { limiteFotosAvaria } from "@/lib/fotos-avaria";
-import { tiposLancamento } from "@/lib/movimentacao-regras";
+import { tiposLancamento, tiposTransferencia } from "@/lib/movimentacao-regras";
 
 const id = z.string().trim().min(1).max(100);
 const posicao = id.nullish();
@@ -10,14 +10,18 @@ export const fotoAvariaSchema = z.object({
 });
 const dados = z.object({
   chaveIdempotencia: z.union(
-    [z.uuid(), z.string().regex(/^inventario:[A-Za-z0-9_-]{1,100}$/)],
+    [
+      z.uuid(),
+      z.string().regex(/^inventario:[A-Za-z0-9_-]{1,100}$/),
+      z.string().regex(/^transferencia:[a-zA-Z0-9:-]{1,140}$/),
+    ],
     { error: "Chave de lançamento inválida." },
   ),
   justificativa: z.string().trim().max(1000).optional(),
 });
 export const movimentacaoSchema = z.discriminatedUnion("tipo", [
   dados.extend({
-    tipo: z.enum(tiposLancamento),
+    tipo: z.enum([...tiposLancamento, ...tiposTransferencia]),
     itemId: id,
     quantidade: z.string().trim().min(1, "Informe a quantidade.").max(40),
     posicaoOrigemId: posicao,

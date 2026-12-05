@@ -1,4 +1,5 @@
 import { getContexto } from "@/server/contexto";
+import { ExportarMenu } from "@/components/exportar/exportar-menu";
 import { listarUnidades } from "@/server/services/unidades";
 import { salvar } from "./actions";
 import { CadastroForm } from "@/components/comum/cadastro-form";
@@ -16,6 +17,7 @@ export default async function Unidades() {
             compartilhados.
           </p>
         </div>
+        <ExportarMenu recurso="unidades" />
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
         {c.papel !== "ESTOQUISTA" && (

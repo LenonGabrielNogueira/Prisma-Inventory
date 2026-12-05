@@ -1,5 +1,7 @@
 "use client";
 
+import { gerarUuid } from "@/lib/uuid";
+
 import { useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -67,7 +69,7 @@ export function FotosAvariaUpload({
         form.set("file", arquivo);
         form.set(
           "fileName",
-          `${auth.prefixo}-${crypto.randomUUID()}.${extensao[arquivo.type]}`,
+          `${auth.prefixo}-${gerarUuid()}.${extensao[arquivo.type]}`,
         );
         form.set("publicKey", auth.publicKey);
         form.set("signature", auth.signature);

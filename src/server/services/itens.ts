@@ -10,6 +10,7 @@ import { gerarCodigoInterno } from "@/lib/codigo-interno";
 export async function listarItens(
   c: Contexto,
   filtro: z.infer<typeof filtrosSchema>,
+  limite = 20,
 ) {
   const where = {
     empresaId: c.empresaId,
@@ -30,8 +31,8 @@ export async function listarItens(
         filtro.ordem === "data"
           ? [{ criadoEm: "desc" }, { id: "asc" }]
           : [{ nome: "asc" }, { id: "asc" }],
-      skip: (filtro.pagina - 1) * 20,
-      take: 20,
+      skip: (filtro.pagina - 1) * limite,
+      take: limite,
     }),
     prisma.item.count({ where }),
   ]);
@@ -110,6 +111,17 @@ export async function excluirItem(c: Contexto, id: string) {
       SELECT id FROM "Item" WHERE id = ${id} AND "empresaId" = ${c.empresaId}
         AND "deletadoEm" IS NULL FOR NO KEY UPDATE`;
     if (!bloqueado.length) throw new NaoEncontrado();
+    const [transito] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT l.id FROM "TransferenciaItem" l
+      JOIN "Transferencia" t ON t.id = l."transferenciaId" AND t."empresaId" = l."empresaId"
+      WHERE l."empresaId" = ${c.empresaId} AND l."itemId" = ${id}
+        AND (t.status = 'EM_TRANSITO' OR (t.status = 'COM_DIVERGENCIA'
+          AND l."quantidadeEnviada" > COALESCE(l."quantidadeRecebida", 0) + l."quantidadePerdida" + l."quantidadeDevolvida"))
+      LIMIT 1`;
+    if (transito)
+      throw new ConflitoDeDados(
+        "O item tem quantidade em trânsito em uma transferência.",
+      );
     const saldo = await tx.saldo.findFirst({
       where: { empresaId: c.empresaId, itemId: id, quantidade: { gt: 0 } },
       select: {

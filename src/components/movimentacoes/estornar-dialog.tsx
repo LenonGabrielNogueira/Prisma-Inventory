@@ -1,5 +1,7 @@
 "use client";
 
+import { gerarUuid } from "@/lib/uuid";
+
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -21,7 +23,7 @@ export function EstornarDialog({
   const [justificativa, setJustificativa] = useState("");
   const [erro, setErro] = useState("");
   useEffect(() => {
-    chave.current ||= crypto.randomUUID();
+    chave.current ||= gerarUuid();
   }, []);
   return (
     <>
@@ -41,7 +43,7 @@ export function EstornarDialog({
           onSubmit={(e) => {
             e.preventDefault();
             setErro("");
-            chave.current ||= crypto.randomUUID();
+            chave.current ||= gerarUuid();
             iniciar(async () => {
               try {
                 const r = await registrar({

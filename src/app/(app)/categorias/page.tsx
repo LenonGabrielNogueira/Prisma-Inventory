@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExportarMenu } from "@/components/exportar/exportar-menu";
 import { getContexto } from "@/server/contexto";
 import { listarCategorias } from "@/server/services/categorias";
 import { CategoriaTabela } from "@/components/categorias/categoria-tabela";
@@ -16,6 +17,7 @@ export default async function Categorias() {
             Organize os itens em grupos que fazem sentido para sua empresa.
           </p>
         </div>
+        <ExportarMenu recurso="categorias" />
         {editar && (
           <Button asChild>
             <Link href="/categorias/nova">+ Nova categoria</Link>

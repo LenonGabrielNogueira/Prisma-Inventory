@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ehMovimentacaoTransferencia } from "@/lib/movimentacao-regras";
 import { EstadoVazio } from "@/components/comum/estado-vazio";
 import { EstornarDialog } from "@/components/movimentacoes/estornar-dialog";
 import {
@@ -108,6 +109,7 @@ export default async function DetalheMovimentacao({
         )}
         {c.papel !== "ESTOQUISTA" &&
           m.tipo !== "ESTORNO" &&
+          !ehMovimentacaoTransferencia(m.tipo) &&
           !m.estornadaPor && <EstornarDialog id={id} unidadeId={u.unidadeId} />}
       </div>
     </>

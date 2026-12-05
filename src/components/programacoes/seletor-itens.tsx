@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import { interceptarEnter } from "@/lib/teclado";
 
 export type OpcaoItem = { id: string; nome: string; codigoInterno: string };
 
@@ -37,6 +38,7 @@ export function SeletorItens({
         value={busca}
         placeholder="Nome ou código do item"
         onChange={(e) => buscar(e.target.value)}
+        onKeyDown={interceptarEnter}
       />
       <p className="text-sm text-slate-600" aria-live="polite">
         {selecionados.length} de até 200 itens selecionados

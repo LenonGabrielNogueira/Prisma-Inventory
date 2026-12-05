@@ -21,6 +21,8 @@ const estilos = {
   AJUSTE_POSITIVO: { Icone: CirclePlus, cor: "text-emerald-800" },
   AJUSTE_NEGATIVO: { Icone: CircleMinus, cor: "text-red-800" },
   ESTORNO: { Icone: RotateCcw, cor: "text-violet-800" },
+  SAIDA_TRANSFERENCIA: { Icone: CircleMinus, cor: "text-red-800" },
+  ENTRADA_TRANSFERENCIA: { Icone: CirclePlus, cor: "text-green-800" },
 };
 export function TipoMovimentacaoBadge({
   tipo,

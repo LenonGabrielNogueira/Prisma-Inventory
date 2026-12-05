@@ -1,5 +1,7 @@
 "use client";
 
+import { gerarUuid } from "@/lib/uuid";
+
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
@@ -68,7 +70,7 @@ export function MovimentacaoForm({
   const [leitura, setLeitura] = useState<Leitura>();
   const chaveSaldo = JSON.stringify([id, tipo, origem, destino, unidadeId]);
   useEffect(() => {
-    chave.current ||= crypto.randomUUID();
+    chave.current ||= gerarUuid();
   }, []);
   useEffect(() => {
     if (!id || passo < 2) return;
@@ -141,7 +143,7 @@ export function MovimentacaoForm({
       !window.confirm(`Confirmar ${nomesMovimentacao[tipo].toLowerCase()}?`)
     )
       return;
-    chave.current ||= crypto.randomUUID();
+    chave.current ||= gerarUuid();
     setErro("");
     iniciar(async () => {
       try {
@@ -180,7 +182,7 @@ export function MovimentacaoForm({
           <Button
             variant="outline"
             onClick={() => {
-              chave.current = crypto.randomUUID();
+              chave.current = gerarUuid();
               setSalvo("");
               setPasso(0);
               setItem(null);
@@ -352,7 +354,7 @@ export function MovimentacaoForm({
                   aoEnviar={setEnviandoFotos}
                   unidadeId={unidadeId}
                   chaveLancamento={() =>
-                    (chave.current ||= crypto.randomUUID())
+                    (chave.current ||= gerarUuid())
                   }
                 />
               )}

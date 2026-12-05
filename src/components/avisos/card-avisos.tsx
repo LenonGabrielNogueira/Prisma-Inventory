@@ -6,21 +6,23 @@ import type { AvisoInventario } from "@/server/services/avisos";
 export function CardAvisos({
   avisos,
   faixa = false,
+  titulo = "Avisos de inventário",
 }: {
   avisos: AvisoInventario[];
   faixa?: boolean;
+  titulo?: string;
 }) {
   if (faixa && avisos.length === 0) return null;
   return (
     <section
-      aria-label="Avisos de inventário"
+      aria-label={titulo}
       className={
         "mb-5 rounded-xl border p-4 " +
         (faixa ? "border-amber-200 bg-amber-50" : "bg-white")
       }
     >
       <h2 className="flex items-center gap-2 text-lg font-semibold">
-        <Bell size={18} aria-hidden /> Avisos de inventário
+        <Bell size={18} aria-hidden /> {titulo}
       </h2>
       {!avisos.length ? (
         <p className="mt-2 text-sm text-slate-600">

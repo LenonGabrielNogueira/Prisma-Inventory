@@ -10,6 +10,8 @@ import { LocalizacoesItem } from "@/components/itens/localizacoes-item";
 import { AtalhosMovimentacao } from "@/components/movimentacoes/atalhos-movimentacao";
 import { HistoricoTabela } from "@/components/movimentacoes/historico-tabela";
 import { SaldoPorPosicao } from "@/components/estoque/saldo-por-posicao";
+import { EstoqueOutrasUnidades } from "@/components/estoque/estoque-outras-unidades";
+import { estoqueEntreUnidades } from "@/server/services/estoque-unidades";
 import { saldosDoItem } from "@/server/services/saldos";
 import { listarMovimentacoes } from "@/server/services/movimentacoes";
 import { AbasItem } from "@/components/itens/abas-item";
@@ -32,6 +34,7 @@ export default async function DetalheItem({
     ? await Promise.all([
         saldosDoItem(unidade, item.id),
         listarMovimentacoes(unidade, { itemId: item.id }),
+        estoqueEntreUnidades(unidade, item.id),
       ])
     : null;
   const contagem =
@@ -79,6 +82,11 @@ export default async function DetalheItem({
                 <SaldoPorPosicao item={estoque[0]} />
               </div>
               <AtalhosMovimentacao papel={unidade.papel} itemId={item.id} />
+              <EstoqueOutrasUnidades
+                estoques={estoque[2]}
+                unidadeId={unidade.unidadeId}
+                medida={item.unidadeMedida}
+              />
               <h2 className="text-lg font-bold">Movimentações recentes</h2>
               <HistoricoTabela movimentos={estoque[1].movimentacoes} />
               <Link

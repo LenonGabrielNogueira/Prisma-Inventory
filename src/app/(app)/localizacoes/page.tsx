@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExportarMenu } from "@/components/exportar/exportar-menu";
 import { getContexto } from "@/server/contexto";
 import { getUnidadeAtual } from "@/server/unidade-atual";
 import { arvoreLocalizacoes } from "@/server/services/localizacoes";
@@ -28,6 +29,7 @@ export default async function Localizacoes() {
             Seções, módulos, prateleiras e posições da unidade atual.
           </p>
         </div>
+        <ExportarMenu recurso="localizacoes" />
         {c.papel !== "ESTOQUISTA" && (
           <Button asChild>
             <Link href="/localizacoes/secoes/nova">+ Nova seção</Link>

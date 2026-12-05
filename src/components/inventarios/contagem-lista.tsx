@@ -5,6 +5,7 @@ import { lerQrContagem } from "@/app/(app)/inventarios/actions";
 import { LeitorCamera } from "@/components/escanear/leitor-camera";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { interceptarEnter } from "@/lib/teclado";
 import { ContagemDialog, type LinhaContagem } from "./contagem-dialog";
 import { ItemExtraDialog } from "./item-extra-dialog";
 import { ProgressoInventario } from "./progresso-inventario";
@@ -76,12 +77,14 @@ export function ContagemLista({
       />
       <div className="flex flex-wrap gap-2">
         <Button
+          type="button"
           variant="outline"
           onClick={() => setLeitor(leitor === "posicao" ? null : "posicao")}
         >
           Ler QR da posição
         </Button>
         <Button
+          type="button"
           variant="outline"
           onClick={() => setLeitor(leitor === "item" ? null : "item")}
         >
@@ -149,6 +152,7 @@ export function ContagemLista({
         Buscar na rodada
         <Input
           value={busca}
+          onKeyDown={interceptarEnter}
           onChange={(e) => {
             setBusca(e.target.value);
             setAviso("");

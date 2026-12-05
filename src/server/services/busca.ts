@@ -1,6 +1,7 @@
 import { prisma } from "@/server/db";
 import type { Contexto, ContextoUnidade } from "@/types";
 import { totaisPorItem } from "./saldos";
+import { totaisOutrasUnidades } from "./estoque-unidades";
 import { linkLocalizacao, type Tipo } from "./localizacoes";
 export type ResultadoBuscaLocalizacao = {
   id: string;
@@ -106,6 +107,8 @@ export type ResultadoBusca = {
   codigoInterno: string;
   unidadeMedida: string;
   saldo?: string;
+  saldoOutrasUnidades?: string;
+  emTransito?: string;
 };
 export async function buscar(
   c: Contexto,
@@ -152,9 +155,15 @@ export async function buscar(
     ).values(),
   ].slice(0, 20);
   if (!unidade || unidade.empresaId !== c.empresaId) return itens;
-  const totais = await totaisPorItem(
-    unidade,
-    itens.map((i) => i.id),
-  );
-  return itens.map((i) => ({ ...i, saldo: totais.get(i.id) ?? "0" }));
+  const ids = itens.map((i) => i.id);
+  const [totais, outras] = await Promise.all([
+    totaisPorItem(unidade, ids),
+    totaisOutrasUnidades(unidade, ids),
+  ]);
+  return itens.map((i) => ({
+    ...i,
+    saldo: totais.get(i.id) ?? "0",
+    saldoOutrasUnidades: outras.saldos.get(i.id) ?? "0",
+    emTransito: outras.transito.get(i.id) ?? "0",
+  }));
 }

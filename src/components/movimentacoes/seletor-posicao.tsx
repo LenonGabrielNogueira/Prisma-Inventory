@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { LeitorCamera } from "@/components/escanear/leitor-camera";
 import { Input } from "@/components/ui/input";
+import { interceptarEnter } from "@/lib/teclado";
 import { lerPosicao } from "@/app/(app)/movimentacoes/actions";
 
 export type OpcaoPosicao = { id: string; codigo: string };
@@ -34,7 +35,11 @@ export function SeletorPosicao({
       <legend className="px-1 font-semibold">{titulo}</legend>
       <label className="grid gap-1">
         Buscar por código
-        <Input value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <Input
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          onKeyDown={interceptarEnter}
+        />
       </label>
       <label className="grid gap-1">
         Posição

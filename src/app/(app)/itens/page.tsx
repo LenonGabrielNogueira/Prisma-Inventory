@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExportarMenu } from "@/components/exportar/exportar-menu";
 import { getContexto } from "@/server/contexto";
 import { listarItens } from "@/server/services/itens";
 import { listarCategorias } from "@/server/services/categorias";
@@ -38,6 +39,7 @@ export default async function Itens({
             Catálogo compartilhado entre todas as unidades da empresa.
           </p>
         </div>
+        <ExportarMenu recurso="itens" />
         {c.papel !== "ESTOQUISTA" && (
           <Button asChild>
             <Link href="/itens/novo">+ Novo item</Link>

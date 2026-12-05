@@ -45,6 +45,12 @@ export const navegacao: readonly ItemNavegacao[] = [
   { href: "/itens", nome: "Itens", icone: Package, grupo: "Cadastros" },
   { href: "/estoque", nome: "Estoque", icone: Boxes, grupo: "Operação" },
   {
+    href: "/transferencias",
+    nome: "Transferências",
+    icone: ArrowLeftRight,
+    grupo: "Operação",
+  },
+  {
     href: "/movimentacoes",
     nome: "Movimentações",
     icone: ArrowLeftRight,

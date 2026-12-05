@@ -7,32 +7,58 @@ import { filtroUnidade } from "./localizacoes";
 export async function listarEstoque(
   c: ContextoUnidade,
   filtro: { categoriaId?: string; comSaldo?: boolean; itemId?: string } = {},
+  exportacao?: { limite: number },
 ) {
   const base = filtroUnidade(c);
+  const where = {
+    empresaId: base.empresaId,
+    deletadoEm: null,
+    id: filtro.itemId,
+    categoriaId: filtro.categoriaId,
+    ...(filtro.comSaldo && {
+      saldos: { some: { ...base, quantidade: { gt: 0 } } },
+    }),
+  };
+  const select = {
+    id: true,
+    nome: true,
+    codigoInterno: true,
+    unidadeMedida: true,
+  } as const;
+  const orderBy = [{ nome: "asc" as const }, { id: "asc" as const }];
+  const filtroSaldo = {
+    ...base,
+    OR: [{ posicaoId: null }, { posicao: { ...base, deletadoEm: null } }],
+  };
+  if (exportacao) {
+    const itens = await prisma.item.findMany({
+      where,
+      select,
+      orderBy,
+      take: exportacao.limite,
+    });
+    const totais = await prisma.saldo.groupBy({
+      by: ["itemId"],
+      where: { ...filtroSaldo, itemId: { in: itens.map((item) => item.id) } },
+      _sum: { quantidade: true },
+    });
+    const porItem = new Map(totais.map((t) => [t.itemId, t._sum.quantidade]));
+    return itens.map((item) => ({
+      ...item,
+      saldos: [],
+      total: porItem.get(item.id) ?? new Prisma.Decimal(0),
+    }));
+  }
   const itens = await prisma.item.findMany({
-    where: {
-      empresaId: base.empresaId,
-      deletadoEm: null,
-      id: filtro.itemId,
-      categoriaId: filtro.categoriaId,
-      ...(filtro.comSaldo && {
-        saldos: { some: { ...base, quantidade: { gt: 0 } } },
-      }),
-    },
+    where,
     select: {
-      id: true,
-      nome: true,
-      codigoInterno: true,
-      unidadeMedida: true,
+      ...select,
       posicoes: {
         where: { ...base, posicao: { ...base, deletadoEm: null } },
         select: { posicaoId: true, posicao: { select: { codigo: true } } },
       },
       saldos: {
-        where: {
-          ...base,
-          OR: [{ posicaoId: null }, { posicao: { ...base, deletadoEm: null } }],
-        },
+        where: filtroSaldo,
         select: {
           quantidade: true,
           posicaoId: true,
@@ -40,7 +66,7 @@ export async function listarEstoque(
         },
       },
     },
-    orderBy: [{ nome: "asc" }, { id: "asc" }],
+    orderBy,
   });
   return itens.map(({ saldos, posicoes, ...item }) => {
     const zero = new Prisma.Decimal(0);
@@ -132,12 +158,12 @@ export function _reconciliar(empresaId?: string) {
     WITH efeitos AS (
       SELECT m."empresaId", m."unidadeId", m."itemId", m."posicaoOrigemId" AS "posicaoId", -m.quantidade AS q
       FROM "Movimentacao" m LEFT JOIN "Movimentacao" o ON o.id = m."estornoDeId"
-      WHERE m.tipo IN ('SAIDA','QUEBRA','AJUSTE_NEGATIVO','TRANSFERENCIA')
+      WHERE m.tipo IN ('SAIDA','QUEBRA','AJUSTE_NEGATIVO','TRANSFERENCIA','SAIDA_TRANSFERENCIA')
          OR (m.tipo = 'ESTORNO' AND o.tipo IN ('ENTRADA','AJUSTE_POSITIVO','TRANSFERENCIA'))
       UNION ALL
       SELECT m."empresaId", m."unidadeId", m."itemId", m."posicaoDestinoId", m.quantidade
       FROM "Movimentacao" m LEFT JOIN "Movimentacao" o ON o.id = m."estornoDeId"
-      WHERE m.tipo IN ('ENTRADA','AJUSTE_POSITIVO','TRANSFERENCIA')
+      WHERE m.tipo IN ('ENTRADA','AJUSTE_POSITIVO','TRANSFERENCIA','ENTRADA_TRANSFERENCIA')
          OR (m.tipo = 'ESTORNO' AND o.tipo IN ('SAIDA','QUEBRA','AJUSTE_NEGATIVO','TRANSFERENCIA'))
     ), linhas AS (
       SELECT "empresaId", "unidadeId", "itemId", "posicaoId", q AS esperado, 0::numeric AS saldo FROM efeitos

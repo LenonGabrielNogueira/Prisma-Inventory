@@ -90,17 +90,23 @@ export async function listarNivel(
   tipo: Tipo,
   paiId?: string,
   db: Db = prisma,
+  limite?: number,
 ): Promise<Localizacao[]> {
   const where = { ...filtroUnidade(c), deletadoEm: null };
   if (tipo === "SECAO")
-    return (await db.secao.findMany({ where, orderBy: { codigo: "asc" } })).map(
-      (r) => ({ ...r, tipo, paiId: null, ordem: 0 }),
-    );
+    return (
+      await db.secao.findMany({
+        where,
+        orderBy: { codigo: "asc" },
+        take: limite,
+      })
+    ).map((r) => ({ ...r, tipo, paiId: null, ordem: 0 }));
   if (tipo === "MODULO")
     return (
       await db.modulo.findMany({
         where: { ...where, ...(paiId ? { secaoId: paiId } : {}) },
         orderBy: { ordem: "asc" },
+        take: limite,
       })
     ).map((r) => ({ ...r, tipo, paiId: r.secaoId }));
   if (tipo === "PRATELEIRA")
@@ -108,12 +114,14 @@ export async function listarNivel(
       await db.prateleira.findMany({
         where: { ...where, ...(paiId ? { moduloId: paiId } : {}) },
         orderBy: { ordem: "asc" },
+        take: limite,
       })
     ).map((r) => ({ ...r, tipo, paiId: r.moduloId, descricao: null }));
   return (
     await db.posicao.findMany({
       where: { ...where, ...(paiId ? { prateleiraId: paiId } : {}) },
       orderBy: { ordem: "asc" },
+      take: limite,
     })
   ).map((r) => ({ ...r, tipo, paiId: r.prateleiraId, nome: null }));
 }
@@ -309,25 +317,23 @@ export async function criarEmLote(
 }
 export async function arvoreLocalizacoes(
   c: ContextoUnidade,
+  limite?: number,
 ): Promise<NoLocalizacao[]> {
   await validarUnidade(c, c.unidadeId);
   const [secoes, modulos, prateleiras, posicoes] = await Promise.all(
     (["SECAO", "MODULO", "PRATELEIRA", "POSICAO"] as const).map((tipo) =>
-      listarNivel(c, tipo),
+      listarNivel(c, tipo, undefined, prisma, limite),
     ),
   );
+  const porPai = new Map<string, Localizacao[]>();
+  for (const local of [...modulos, ...prateleiras, ...posicoes]) {
+    if (!local.paiId) continue;
+    const existentes = porPai.get(local.paiId);
+    if (existentes) existentes.push(local);
+    else porPai.set(local.paiId, [local]);
+  }
   const construir = (local: Localizacao): NoLocalizacao => {
-    const filhos = (
-      local.tipo === "SECAO"
-        ? modulos
-        : local.tipo === "MODULO"
-          ? prateleiras
-          : local.tipo === "PRATELEIRA"
-            ? posicoes
-            : []
-    )
-      .filter((f) => f.paiId === local.id)
-      .map(construir);
+    const filhos = (porPai.get(local.id) ?? []).map(construir);
     return { ...local, filhos, quantidade: filhos.length };
   };
   return secoes.map(construir);

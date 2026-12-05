@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ExportarMenu } from "@/components/exportar/exportar-menu";
+import { filtrosProgramacaoSchema } from "@/lib/validacao/filtros-listas";
 import { Button } from "@/components/ui/button";
 import { EstadoVazio } from "@/components/comum/estado-vazio";
 import { ProgramacaoTabela } from "@/components/programacoes/programacao-tabela";
@@ -16,13 +18,13 @@ export default async function Programacoes({
     return (
       <EstadoVazio texto="Selecione uma unidade ativa para consultar programações." />
     );
-  const tipo =
-    (await searchParams).tipo === "ROTATIVO" ? "ROTATIVO" : "PROGRAMADO";
+  const { tipo } = filtrosProgramacaoSchema.parse(await searchParams);
   const programacoes = await listarProgramacoes(c, tipo);
   return (
     <>
       <div className="titulo">
         <h1>Programações</h1>
+        <ExportarMenu recurso="programacoes" />
         {c.papel !== "ESTOQUISTA" && (
           <Button asChild className="min-h-11">
             <Link href={"/programacoes/nova?tipo=" + tipo}>

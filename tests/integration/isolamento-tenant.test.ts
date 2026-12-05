@@ -429,3 +429,49 @@ it.skipIf(!temBanco)(
     }
   },
 );
+import { prepararTransferencia } from "./apoio-transferencia";
+import {
+  cancelarTransferencia,
+  listarTransferencias,
+  obterTransferencia,
+  receberTransferencia,
+} from "@/server/services/transferencias";
+
+it.skipIf(!temBanco)(
+  "outra empresa nao consulta, recebe ou cancela a transferencia",
+  async () => {
+    const f = await prepararTransferencia();
+    const outra = await criarContextoUnidade();
+    try {
+      await f.lancar({ tipo: "ENTRADA", quantidade: "1" });
+      const t = await f.enviar();
+      await expect(obterTransferencia(outra, t.id)).rejects.toMatchObject({
+        status: 404,
+      });
+      await expect(
+        receberTransferencia(outra, {
+          id: t.id,
+          itens: [
+            {
+              id: t.itens[0].id,
+              quantidadeRecebida: "1",
+            },
+          ],
+        }),
+      ).rejects.toMatchObject({ status: 404 });
+      await expect(
+        cancelarTransferencia(outra, {
+          id: t.id,
+          justificativa: "Tentativa de cancelamento",
+        }),
+      ).rejects.toMatchObject({ status: 404 });
+      expect(
+        (await listarTransferencias(outra, { aba: "todas", pagina: 1 })).total,
+      ).toBe(0);
+      expect((await obterTransferencia(f.c, t.id)).status).toBe("EM_TRANSITO");
+    } finally {
+      await limpar(f.c);
+      await limpar(outra);
+    }
+  },
+);

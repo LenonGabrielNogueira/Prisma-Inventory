@@ -61,3 +61,13 @@
 - Itens fixos de rotativos precisam de saldo ou alocação na unidade para entrar na programação. O catálogo e as categorias são compartilhados pela empresa. A seleção manual segue o catálogo, com as linhas derivadas da unidade atual. A seleção por alto valor é reavaliada a cada execução.
 - `confirmadaEm` guarda o instante da confirmação da linha. As linhas já confirmadas na migração recebem `atualizadoEm` como melhor referência histórica disponível. A última contagem retorna a linha confirmada mais recente e a divergência daquela posição.
 - O soft delete tira a programação das consultas e dos avisos ativos. O inventário gerado e seu histórico de execução ficam no banco. Quando a origem está excluída, o detalhe do inventário continua com o selo **Automático**.
+
+## Fase 6 · Transferências, consulta entre unidades e exportação
+
+- A aba **Todas** reúne recebimentos e envios que envolvem a unidade atual. O detalhe e o romaneio podem ser consultados por qualquer papel da empresa.
+- A unidade atual precisa ser o destino no recebimento. Para cancelar e resolver divergências, a gestão pode operar na origem ou no destino.
+- A resolução trata todas as linhas pendentes na mesma confirmação, com uma decisão por linha. O motivo da perda fica no item da transferência. A devolução usa a posição original quando ela ainda está ativa.
+- O envio repetido com a mesma chave retorna o documento existente. Um novo recebimento, cancelamento ou resolução após a gravação é rejeitado com conflito de estado. Nenhum desses conflitos repete movimentos.
+- O estoque nas outras unidades separa saldo disponível de quantidade em trânsito. O trânsito é atribuído ao destino até o recebimento, a resolução ou o cancelamento. Na busca, o total em trânsito é somado para todos os destinos da empresa.
+- A exportação percorre toda a lista filtrada, inclusive quando a tela está em outra página. Estoque exporta os totais da lista por item. Localizações exporta a hierarquia da unidade em linhas.
+- A etapa opcional de cegueira adicional do estoque ficou fora desta entrega. A contagem cega existente segue o fluxo do inventário.

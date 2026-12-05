@@ -2,10 +2,11 @@ import { prisma } from "@/server/db";
 import type { Contexto } from "@/types";
 import { exigirPapel } from "@/server/permissoes";
 import { ConflitoDeDados, NaoEncontrado } from "@/lib/erros";
-export const listarCategorias = (c: Contexto) =>
+export const listarCategorias = (c: Contexto, limite?: number) =>
   prisma.categoria.findMany({
     where: { empresaId: c.empresaId, deletadoEm: null },
     orderBy: { nome: "asc" },
+    take: limite,
   });
 export async function obterCategoria(c: Contexto, id: string) {
   const registro = await prisma.categoria.findFirst({

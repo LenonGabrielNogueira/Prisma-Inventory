@@ -8,7 +8,18 @@ export const tiposLancamento = [
   "AJUSTE_POSITIVO",
   "AJUSTE_NEGATIVO",
 ] as const;
-export const tiposMovimentacao = [...tiposLancamento, "ESTORNO"] as const;
+export const tiposTransferencia = [
+  "SAIDA_TRANSFERENCIA",
+  "ENTRADA_TRANSFERENCIA",
+] as const;
+export const tiposMovimentacao = [
+  ...tiposLancamento,
+  "ESTORNO",
+  ...tiposTransferencia,
+] as const;
+export function ehMovimentacaoTransferencia(tipo: TipoMovimentacao) {
+  return tipo === "SAIDA_TRANSFERENCIA" || tipo === "ENTRADA_TRANSFERENCIA";
+}
 
 export const nomesMovimentacao: Record<TipoMovimentacao, string> = {
   ENTRADA: "Entrada",
@@ -18,6 +29,8 @@ export const nomesMovimentacao: Record<TipoMovimentacao, string> = {
   AJUSTE_POSITIVO: "Ajuste positivo",
   AJUSTE_NEGATIVO: "Ajuste negativo",
   ESTORNO: "Estorno",
+  SAIDA_TRANSFERENCIA: "Saída entre unidades",
+  ENTRADA_TRANSFERENCIA: "Entrada entre unidades",
 };
 
 type Lados = { origem: boolean; destino: boolean };
@@ -27,9 +40,11 @@ export function ladosMovimentacao(
 ): Lados {
   switch (tipo) {
     case "ENTRADA":
+    case "ENTRADA_TRANSFERENCIA":
     case "AJUSTE_POSITIVO":
       return { origem: false, destino: true };
     case "SAIDA":
+    case "SAIDA_TRANSFERENCIA":
     case "QUEBRA":
     case "AJUSTE_NEGATIVO":
       return { origem: true, destino: false };

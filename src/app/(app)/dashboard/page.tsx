@@ -79,7 +79,9 @@ export default async function Dashboard() {
           </Link>
         ))}
       </div>
-      {unidadeAtual && <CardAvisos avisos={avisos} />}
+      {unidadeAtual && (
+        <CardAvisos avisos={avisos} titulo="Avisos da unidade" />
+      )}
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-bold">Itens recentes</h2>
         <Link

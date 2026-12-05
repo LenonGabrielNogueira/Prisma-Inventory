@@ -5,6 +5,7 @@ import {
   listarMotivosQuebra,
 } from "../src/server/services/motivos-quebra";
 import { registrarMovimentacao } from "../src/server/services/movimentacoes";
+import { enviarTransferencia } from "../src/server/services/transferencias";
 import { criarInventario } from "../src/server/services/inventarios";
 import type { EntradaMovimentacao } from "../src/lib/validacao/movimentacao";
 import { digitoVerificador } from "../src/lib/ean";
@@ -102,6 +103,63 @@ async function seedEstoque(empresaId: string) {
       motivoQuebraId: motivo.id,
     });
 }
+async function seedTransferencia(empresaId: string) {
+  const chaveIdempotencia = "1cf32c96-14a2-4cf4-a727-ce86b5784dbe";
+  if (
+    await prisma.transferencia.findFirst({
+      where: { empresaId, chaveIdempotencia },
+      select: { id: true },
+    })
+  )
+    return;
+  const [origem, destino] = await prisma.unidade.findMany({
+    where: { empresaId, ativa: true },
+    orderBy: [{ criadoEm: "asc" }, { id: "asc" }],
+    take: 2,
+  });
+  if (!origem || !destino) return;
+  const usuario = await prisma.usuario.findFirstOrThrow({
+    where: { empresaId, clerkId: "user_seed_estoque", removidoEm: null },
+  });
+  const saldo = await prisma.saldo.findFirst({
+    where: {
+      empresaId,
+      unidadeId: origem.id,
+      quantidade: { gte: 1 },
+      item: { empresaId, deletadoEm: null },
+      OR: [
+        { posicaoId: null },
+        { posicao: { empresaId, unidadeId: origem.id, deletadoEm: null } },
+      ],
+    },
+    orderBy: [
+      { itemId: "asc" },
+      { posicaoId: { sort: "asc", nulls: "first" } },
+    ],
+  });
+  if (!saldo) return;
+  await enviarTransferencia(
+    {
+      empresaId,
+      unidadeId: origem.id,
+      usuarioId: usuario.id,
+      papel: usuario.papel,
+    },
+    {
+      unidadeDestinoId: destino.id,
+      chaveIdempotencia,
+      referencia: "Seed da Fase 6",
+      itens: [
+        {
+          itemId: saldo.itemId,
+          posicaoOrigemId: saldo.posicaoId,
+          quantidade: "1",
+        },
+      ],
+    },
+  );
+}
+
 async function seedInventario(empresaId: string) {
   const unidade = await prisma.unidade.findFirst({
     where: { empresaId, ativa: true },
@@ -453,7 +511,8 @@ async function main() {
   await seedEstoque(empresa.id);
   await seedInventario(empresa.id);
   await seedProgramacoes(empresa.id);
-  console.log("Dados de exemplo das fases 1 a 5 prontos.");
+  await seedTransferencia(empresa.id);
+  console.log("Dados de exemplo das fases 1 a 6 prontos.");
 }
 main()
   .catch((e) => {

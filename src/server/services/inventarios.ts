@@ -284,6 +284,7 @@ export async function listarInventarios(
   c: ContextoUnidade,
   status?: StatusInventario,
   pagina = 1,
+  limite = 20,
 ) {
   await validarUnidade(c, c.unidadeId);
   const where = { ...filtroUnidade(c), status };
@@ -291,8 +292,8 @@ export async function listarInventarios(
     prisma.inventario.findMany({
       where,
       orderBy: [{ criadoEm: "desc" }, { id: "desc" }],
-      skip: (pagina - 1) * 20,
-      take: 20,
+      skip: (pagina - 1) * limite,
+      take: limite,
       select: selecionarInventario,
     }),
     prisma.inventario.count({ where }),

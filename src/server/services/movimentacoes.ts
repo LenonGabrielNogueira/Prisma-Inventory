@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { AppError, ConflitoDeDados, NaoEncontrado } from "@/lib/erros";
-import { ladosMovimentacao, requerGestao } from "@/lib/movimentacao-regras";
+import {
+  ehMovimentacaoTransferencia,
+  ladosMovimentacao,
+  requerGestao,
+} from "@/lib/movimentacao-regras";
 import { validarQuantidade } from "@/lib/quantidade";
 import {
   movimentacaoSchema,
@@ -27,6 +31,7 @@ async function alterarSaldo(
   balde: Balde,
   q: Prisma.Decimal,
   estorno: boolean,
+  nomeItem: string,
 ) {
   const { empresaId, unidadeId, itemId } = chave;
   const { posicaoId } = balde;
@@ -50,7 +55,7 @@ async function alterarSaldo(
         );
       const falta = q.minus(atual);
       throw new ConflitoDeDados(
-        `${estorno ? "Estorno bloqueado por saldo insuficiente" : "Saldo insuficiente"} em ${balde.codigo}. Saldo atual: ${atual.toFixed()}. Faltam ${falta.toFixed()}.`,
+        `${estorno ? "Estorno bloqueado por saldo insuficiente" : "Saldo insuficiente"} em ${balde.codigo}${nomeItem ? " para " + nomeItem : ""}. Saldo atual: ${atual.toFixed()}. Faltam ${falta.toFixed()}.`,
       );
     }
     return linha.quantidade;
@@ -85,7 +90,7 @@ function ordemBalde(a: Balde, b: Balde) {
 export async function registrarMovimentacao(
   c: ContextoUnidade,
   entrada: EntradaMovimentacao,
-  origemInventario?: { inventarioId: string; tx: Tx },
+  origem?: { tx: Tx; inventarioId?: string; transferenciaId?: string },
 ) {
   const resultado = movimentacaoSchema.safeParse(entrada);
   if (!resultado.success)
@@ -93,10 +98,13 @@ export async function registrarMovimentacao(
       resultado.error.issues[0]?.message ?? "Movimentação inválida.",
     );
   const d = resultado.data;
-  const inventarioId = origemInventario?.inventarioId ?? null;
+  const inventarioId = origem?.inventarioId ?? null;
+  const transferenciaId = origem?.transferenciaId ?? null;
   if (
-    d.chaveIdempotencia.startsWith("inventario:") !== !!origemInventario ||
-    (origemInventario &&
+    d.chaveIdempotencia.startsWith("inventario:") !== !!inventarioId ||
+    d.chaveIdempotencia.startsWith("transferencia:") !== !!transferenciaId ||
+    ehMovimentacaoTransferencia(d.tipo) !== !!transferenciaId ||
+    (inventarioId &&
       d.tipo !== "AJUSTE_POSITIVO" &&
       d.tipo !== "AJUSTE_NEGATIVO")
   )
@@ -117,8 +125,13 @@ export async function registrarMovimentacao(
     unidadeId: string;
     tipo: typeof d.tipo;
     inventarioId: string | null;
+    transferenciaId: string | null;
   }) => {
-    if (m.unidadeId !== c.unidadeId || m.inventarioId !== inventarioId)
+    if (
+      m.unidadeId !== c.unidadeId ||
+      m.inventarioId !== inventarioId ||
+      m.transferenciaId !== transferenciaId
+    )
       throw new NaoEncontrado();
     if (requerGestao(m.tipo)) exigirPapel(c);
   };
@@ -161,6 +174,26 @@ export async function registrarMovimentacao(
       throw new NaoEncontrado("Selecione uma unidade ativa da sua empresa.");
 
     if (
+      transferenciaId &&
+      !(await tx.transferencia.findFirst({
+        where: {
+          id: transferenciaId,
+          empresaId: c.empresaId,
+          ...(d.tipo === "SAIDA_TRANSFERENCIA"
+            ? { unidadeOrigemId: c.unidadeId }
+            : {
+                OR: [
+                  { unidadeOrigemId: c.unidadeId },
+                  { unidadeDestinoId: c.unidadeId },
+                ],
+              }),
+        },
+        select: { id: true },
+      }))
+    )
+      throw new NaoEncontrado("Transferência não encontrada nesta unidade.");
+
+    if (
       inventarioId &&
       !(await tx.inventario.findFirst({
         where: { ...base, id: inventarioId, status: "EM_REVISAO" },
@@ -201,19 +234,30 @@ export async function registrarMovimentacao(
       });
       if (original.tipo === "ESTORNO")
         throw new ConflitoDeDados("Um estorno não pode ser estornado.");
+      if (ehMovimentacaoTransferencia(original.tipo))
+        throw new ConflitoDeDados(
+          "Corrija esta movimentação pelo cancelamento ou pela resolução de divergência da transferência.",
+        );
       if (original.estornadaPor)
         throw new ConflitoDeDados("Esta movimentação já foi estornada.");
     }
 
     const itemId = d.tipo === "ESTORNO" ? original!.itemId : d.itemId;
-    const [item] = await tx.$queryRaw<{ unidadeMedida: string }[]>`
-        SELECT "unidadeMedida" FROM "Item"
+    const [item] = await tx.$queryRaw<
+      { unidadeMedida: string; nome: string }[]
+    >`
+        SELECT "unidadeMedida", nome FROM "Item"
         WHERE id = ${itemId} AND "empresaId" = ${c.empresaId} AND "deletadoEm" IS NULL FOR SHARE`;
     if (!item) throw new NaoEncontrado("Item não encontrado.");
     const quantidade =
       d.tipo === "ESTORNO"
         ? original!.quantidade
-        : validarQuantidade(d.quantidade, item.unidadeMedida);
+        : validarQuantidade(
+            d.quantidade,
+            // O serviço de transferência valida o recebimento e devolve a
+            // quantidade histórica mesmo após mudança de unidade de medida.
+            d.tipo === "ENTRADA_TRANSFERENCIA" ? undefined : item.unidadeMedida,
+          );
     const tipoOriginal =
       original?.tipo === "ESTORNO" ? undefined : original?.tipo;
     const lados = ladosMovimentacao(d.tipo, tipoOriginal);
@@ -279,6 +323,7 @@ export async function registrarMovimentacao(
         balde,
         quantidade,
         d.tipo === "ESTORNO",
+        transferenciaId ? item.nome : "",
       );
     }
     if (posicaoDestinoId !== null) {
@@ -306,6 +351,7 @@ export async function registrarMovimentacao(
         saldoDestinoApos: saldos.destino,
         estornoDeId: original?.id,
         inventarioId,
+        transferenciaId,
         criadoEm: instante,
         chaveIdempotencia: d.chaveIdempotencia,
         usuarioId: c.usuarioId,
@@ -315,7 +361,7 @@ export async function registrarMovimentacao(
       },
     });
   };
-  if (origemInventario) return executar(origemInventario.tx);
+  if (origem) return executar(origem.tx);
   try {
     return await prisma.$transaction(executar, {
       maxWait: 60000,
@@ -370,6 +416,7 @@ export type FiltroMovimentacao = {
 export async function listarMovimentacoes(
   c: ContextoUnidade,
   f: FiltroMovimentacao = {},
+  limite = 20,
 ) {
   const where: Prisma.MovimentacaoWhereInput = {
     ...filtroUnidade(c),
@@ -392,8 +439,8 @@ export async function listarMovimentacoes(
       where,
       include: incluirHistorico,
       orderBy: [{ criadoEm: "desc" }, { id: "desc" }],
-      take: 20,
-      skip: ((f.pagina ?? 1) - 1) * 20,
+      take: limite,
+      skip: ((f.pagina ?? 1) - 1) * limite,
     }),
     prisma.movimentacao.count({ where }),
   ]);

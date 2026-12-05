@@ -17,11 +17,18 @@ function filtroProgramacao(c: ContextoUnidade) {
 export async function listarProgramacoes(
   c: ContextoUnidade,
   tipo?: TipoProgramacao,
+  limite?: number,
 ) {
   await validarUnidade(c, c.unidadeId);
   return prisma.programacao.findMany({
     where: { ...filtroProgramacao(c), tipo },
-    orderBy: [{ ativa: "desc" }, { proximaExecucao: "asc" }, { nome: "asc" }],
+    orderBy: [
+      { ativa: "desc" },
+      { proximaExecucao: "asc" },
+      { nome: "asc" },
+      { id: "asc" },
+    ],
+    take: limite,
     include: {
       categoria: { select: { nome: true } },
       secao: { select: { nome: true } },

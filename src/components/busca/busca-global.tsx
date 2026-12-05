@@ -96,6 +96,10 @@ export function BuscaGlobal() {
                         {i.saldo === undefined
                           ? i.unidadeMedida
                           : `Saldo: ${i.saldo.replace(".", ",")} ${i.unidadeMedida}`}{" "}
+                        {i.saldoOutrasUnidades !== undefined &&
+                          ` · Outras unidades: ${i.saldoOutrasUnidades.replace(".", ",")} ${i.unidadeMedida}`}
+                        {i.emTransito !== undefined &&
+                          ` · Em trânsito: ${i.emTransito.replace(".", ",")} ${i.unidadeMedida}`}
                         →
                       </span>
                     </Link>

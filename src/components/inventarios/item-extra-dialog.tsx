@@ -108,7 +108,10 @@ export function ItemExtraDialog({
               {erro}
             </p>
           )}
-          <Button disabled={pendente || !item || (exigePosicao && !posicaoId)}>
+          <Button
+            type="submit"
+            disabled={pendente || !item || (exigePosicao && !posicaoId)}
+          >
             {pendente ? "Registrando…" : "Registrar contagem"}
           </Button>
         </form>

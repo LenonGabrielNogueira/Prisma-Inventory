@@ -16,6 +16,8 @@ const config: NextConfig = {
     "/api/pdf/ficha/[tipo]/[id]": arquivosPdfkit,
     "/api/pdf/inventario/[id]/folha": arquivosPdfkit,
     "/api/pdf/inventario/[id]/relatorio": arquivosPdfkit,
+    "/api/exportar/[recurso]": arquivosPdfkit,
+    "/api/pdf/transferencia/[id]/romaneio": arquivosPdfkit,
   },
 };
 

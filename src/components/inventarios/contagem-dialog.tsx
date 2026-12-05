@@ -89,7 +89,7 @@ export function ContagemDialog({
             {erro}
           </p>
         )}
-        <Button disabled={pendente}>
+        <Button type="submit" disabled={pendente}>
           {pendente ? "Registrando…" : "Registrar contagem"}
         </Button>
       </form>

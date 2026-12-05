@@ -31,7 +31,11 @@ export async function garantirMotivosPadrao(empresaId: string) {
   });
 }
 
-export async function listarMotivosQuebra(c: Contexto, somenteAtivos = false) {
+export async function listarMotivosQuebra(
+  c: Contexto,
+  somenteAtivos = false,
+  limite?: number,
+) {
   await garantirMotivosPadrao(c.empresaId);
   return prisma.motivoQuebra.findMany({
     where: {
@@ -39,7 +43,8 @@ export async function listarMotivosQuebra(c: Contexto, somenteAtivos = false) {
       deletadoEm: null,
       ...(somenteAtivos && { ativo: true }),
     },
-    orderBy: { nome: "asc" },
+    orderBy: [{ nome: "asc" }, { id: "asc" }],
+    take: limite,
   });
 }
 

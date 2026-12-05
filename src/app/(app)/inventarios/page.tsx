@@ -1,8 +1,8 @@
 import { CardAvisos } from "@/components/avisos/card-avisos";
 import { listarAvisos } from "@/server/services/avisos";
 import Link from "next/link";
-import { StatusInventario } from "@prisma/client";
-import { z } from "zod";
+import { ExportarMenu } from "@/components/exportar/exportar-menu";
+import { filtrosInventarioSchema } from "@/lib/validacao/filtros-listas";
 import { EstadoVazio } from "@/components/comum/estado-vazio";
 import { Paginacao } from "@/components/comum/paginacao";
 import { InventarioTabela } from "@/components/inventarios/inventario-tabela";
@@ -23,9 +23,7 @@ export default async function Inventarios({
     return (
       <EstadoVazio texto="Cadastre e selecione uma unidade ativa para ver inventários." />
     );
-  const status = z.enum(StatusInventario).safeParse(p.status).data;
-  const pagina =
-    z.coerce.number().int().min(1).max(100000).safeParse(p.pagina).data ?? 1;
+  const { status, pagina } = filtrosInventarioSchema.parse(p);
   const [{ inventarios, total }, avisos] = await Promise.all([
     listarInventarios(u, status, pagina),
     listarAvisos(u),
@@ -34,13 +32,17 @@ export default async function Inventarios({
     <>
       <div className="titulo">
         <h1>Inventários</h1>
+        <ExportarMenu recurso="inventarios" />
         {c.papel !== "ESTOQUISTA" && (
           <Button asChild>
             <Link href="/inventarios/novo">Novo inventário</Link>
           </Button>
         )}
       </div>
-      <CardAvisos avisos={avisos} faixa />
+      <CardAvisos
+        avisos={avisos.filter((a) => !a.tipo.startsWith("TRANSFERENCIA_"))}
+        faixa
+      />
       <form className="mb-5 flex flex-wrap items-end gap-3">
         <label className="min-w-0">
           Status

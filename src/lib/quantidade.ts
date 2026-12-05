@@ -5,7 +5,7 @@ export const MAX_QUANTIDADE = new Prisma.Decimal("999999999.999");
 
 export function validarQuantidade(
   valor: string | Prisma.Decimal,
-  unidadeMedida: string,
+  unidadeMedida?: string,
 ) {
   const texto =
     typeof valor === "string"

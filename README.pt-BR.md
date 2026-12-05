@@ -214,3 +214,15 @@ Aplique as duas migrações da Fase 5 na ordem dos diretórios com `npm run db:m
 Configure `INNGEST_EVENT_KEY` e `INNGEST_SIGNING_KEY` como variáveis de produção na Vercel. Após o deploy, sincronize o app no painel do Inngest pela URL `https://SEU_DOMINIO/api/inngest`. Confira a função `executar-programacoes`, agendada a cada 15 minutos. O servidor do Inngest usa a chave de assinatura para chamar a rota.
 
 [Documentação oficial do Inngest para Next.js](https://www.inngest.com/docs/getting-started/nextjs-quick-start) · [Inngest na Vercel](https://www.inngest.com/docs/durable-execution/deploying-functions/platforms/vercel)
+
+## Fase 6 · Transferências e exportações
+
+Em **Operação → Transferências**, selecione a unidade de origem e abra **Nova transferência**. Informe o destino, os itens, as posições de origem e as quantidades. Você pode buscar pelo catálogo ou usar a câmera para ler códigos de barras e QR Codes. O envio retira o saldo da origem e o coloca em trânsito para o destino.
+
+Na unidade de destino, abra **A receber** e informe as quantidades conferidas e as posições de destino. A gestão resolve diferenças como perda justificada ou devolução à origem. Enquanto o documento estiver em trânsito, a gestão pode cancelá-lo com justificativa. O detalhe mostra o histórico e permite baixar ou compartilhar o romaneio em PDF.
+
+Na aba **Estoque** do item, consulte o saldo das outras unidades e o trânsito por destino. A busca mostra o saldo total nas outras unidades e o total em trânsito.
+
+Use **Exportar** no cabeçalho da lista para baixar ou compartilhar PDF ou CSV. O arquivo considera os filtros aplicados. PDF aceita até 2.000 linhas e CSV até 20.000. O compartilhamento usa o seletor do sistema quando o navegador aceita arquivos. Nos demais casos, o arquivo é baixado.
+
+Para atualizar um ambiente, aplique as migrations em ordem com `npm run db:migrate` antes de publicar a aplicação. Use `npm run test:postgres` para conferir o seed, a reconciliação e a suíte em um banco PostgreSQL temporário local.
