@@ -225,4 +225,4 @@ Na aba **Estoque** do item, consulte o saldo das outras unidades e o trânsito p
 
 Use **Exportar** no cabeçalho da lista para baixar ou compartilhar PDF ou CSV. O arquivo considera os filtros aplicados. PDF aceita até 2.000 linhas e CSV até 20.000. O compartilhamento usa o seletor do sistema quando o navegador aceita arquivos. Nos demais casos, o arquivo é baixado.
 
-Para atualizar um ambiente, aplique as migrations em ordem com `npm run db:migrate` antes de publicar a aplicação. Use `npm run test:postgres` para conferir o seed, a reconciliação e a suíte em um banco PostgreSQL temporário local.
+No novo banco PostgreSQL, aplique em ordem as nove migrations até a Fase 6 com `npm run db:migrate` antes de publicar a aplicação. Use `npm run test:postgres` para comparar a estrutura migrada com o schema do Prisma e conferir o seed, a reconciliação e a suíte em um banco PostgreSQL temporário local.

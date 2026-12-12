@@ -28,6 +28,7 @@ model Secao {
 
   @@unique([unidadeId, codigo])
   @@index([empresaId, unidadeId])
+  @@index([nome(ops: raw("gin_trgm_ops"))], type: Gin, map: "Secao_nome_trgm_idx")
 }
 
 model Modulo {
@@ -50,6 +51,7 @@ model Modulo {
 
   @@unique([unidadeId, codigo])
   @@index([empresaId, unidadeId, secaoId])
+  @@index([nome(ops: raw("gin_trgm_ops"))], type: Gin, map: "Modulo_nome_trgm_idx")
 }
 
 model Prateleira {
@@ -71,6 +73,7 @@ model Prateleira {
 
   @@unique([unidadeId, codigo])
   @@index([empresaId, unidadeId, moduloId])
+  @@index([nome(ops: raw("gin_trgm_ops"))], type: Gin, map: "Prateleira_nome_trgm_idx")
 }
 
 model Posicao {
@@ -160,6 +163,8 @@ enum TipoCodigoBarras {
 }
 
 model Empresa {
+  eventosAuditoria     EventoAuditoria[]
+  usuariosUnidades     UsuarioUnidade[]
   proxTransferencia    Int                   @default(1)
   transferencias       Transferencia[]
   transferenciaItens   TransferenciaItem[]
@@ -195,8 +200,10 @@ model Empresa {
 }
 
 model Unidade {
-  transferenciasEnviadas  Transferencia[] @relation("TransferenciaOrigem")
-  transferenciasRecebidas Transferencia[] @relation("TransferenciaDestino")
+  usuariosVinculados      UsuarioUnidade[]
+  eventosAuditoria        EventoAuditoria[]
+  transferenciasEnviadas  Transferencia[]   @relation("TransferenciaOrigem")
+  transferenciasRecebidas Transferencia[]   @relation("TransferenciaDestino")
   inventarios             Inventario[]
   saldos                  Saldo[]
   movimentacoes           Movimentacao[]
@@ -219,6 +226,8 @@ model Unidade {
 }
 
 model Usuario {
+  unidadesVinculadas       UsuarioUnidade[]
+  eventosAuditoria         EventoAuditoria[]
   transferenciasCriadas    Transferencia[]      @relation("TransferenciaCriada")
   transferenciasRecebidas  Transferencia[]      @relation("TransferenciaRecebida")
   transferenciasCanceladas Transferencia[]      @relation("TransferenciaCancelada")
@@ -238,6 +247,41 @@ model Usuario {
 
   @@unique([clerkId, empresaId])
   @@index([empresaId])
+}
+
+model UsuarioUnidade {
+  id          String   @id @default(cuid())
+  empresaId   String
+  usuarioId   String
+  unidadeId   String
+  criadoPorId String?
+  criadoEm    DateTime @default(now())
+  empresa     Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  usuario     Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  unidade     Unidade  @relation(fields: [unidadeId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, unidadeId])
+  @@index([empresaId, unidadeId])
+}
+
+model EventoAuditoria {
+  id         String   @id @default(cuid())
+  empresaId  String
+  unidadeId  String?
+  usuarioId  String?
+  acao       String
+  entidade   String
+  entidadeId String?
+  resumo     String
+  detalhe    Json?
+  criadoEm   DateTime @default(now())
+  empresa    Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  unidade    Unidade? @relation(fields: [unidadeId], references: [id], onDelete: SetNull)
+  usuario    Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([empresaId, criadoEm])
+  @@index([empresaId, acao, criadoEm])
+  @@index([empresaId, usuarioId, criadoEm])
 }
 
 model Categoria {
@@ -285,6 +329,7 @@ model Item {
   @@unique([empresaId, codigoInterno])
   @@index([empresaId, categoriaId])
   @@index([empresaId, nome])
+  @@index([nome(ops: raw("gin_trgm_ops"))], type: Gin, map: "Item_nome_trgm_idx")
 }
 
 model CodigoBarras {

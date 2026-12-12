@@ -69,6 +69,15 @@ try {
   iniciado = true;
   await pg.createDatabase("inventario_teste");
   await rodar("node_modules/prisma/build/index.js", ["migrate", "deploy"]);
+  await rodar("node_modules/prisma/build/index.js", [
+    "migrate",
+    "diff",
+    "--from-schema-datasource",
+    "prisma/schema.prisma",
+    "--to-schema-datamodel",
+    "prisma/schema.prisma",
+    "--exit-code",
+  ]);
   for (let execucao = 0; execucao < 2; execucao++) {
     await rodar("node_modules/tsx/dist/cli.mjs", ["prisma/seed.ts"]);
     const cliente = pg.getPgClient("inventario_teste");

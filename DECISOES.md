@@ -71,3 +71,19 @@
 - O estoque nas outras unidades separa saldo disponível de quantidade em trânsito. O trânsito é atribuído ao destino até o recebimento, a resolução ou o cancelamento. Na busca, o total em trânsito é somado para todos os destinos da empresa.
 - A exportação percorre toda a lista filtrada, inclusive quando a tela está em outra página. Estoque exporta os totais da lista por item. Localizações exporta a hierarquia da unidade em linhas.
 - A etapa opcional de cegueira adicional do estoque ficou fora desta entrega. A contagem cega existente segue o fluxo do inventário.
+
+## Retirada da emissão de notas fiscais
+
+- A emissão de NF-e da Fase 7 foi retirada. O código e a migration fiscal permanecem no histórico local do Git, no ramo `arquivo/fase-7` (`294371b`).
+- A migration fiscal já havia sido aplicada no banco Neon anterior. A aplicação seguirá com um banco Neon novo, cujo histórico termina nas nove migrations das Fases 1 a 6. A retirada não executa SQL no banco anterior e não cria uma migration de remoção.
+## Fase 8 — decisões de segurança
+
+- A política Content-Security-Policy fica para uma fase futura: os componentes
+  atuais ainda precisam de uma revisão de compatibilidade antes de restringir
+  scripts, estilos e os PDFs.
+- Usuários sem vínculos ativos recebem a mensagem de acesso sem unidade no
+  layout da aplicação. O cookie inválido é apagado e a unidade autorizada de
+  menor nome é selecionada como padrão.
+- A migração concede acesso a todas as unidades ativas aos usuários existentes
+  que não são ADMIN, preservando a operação após o deploy.
+

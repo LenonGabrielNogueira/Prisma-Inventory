@@ -22,6 +22,15 @@ export default async function AppLayout({
   } catch (e) {
     if (!(e instanceof NaoEncontrado)) throw e;
   }
+  if (!atual)
+    return (
+      <main className="mx-auto max-w-xl px-4 py-16">
+        <h1 className="text-2xl font-semibold">Nenhuma unidade disponível</h1>
+        <p className="mt-3 text-slate-600">
+          Você ainda não tem acesso a nenhuma unidade. Peça a um administrador.
+        </p>
+      </main>
+    );
   return (
     <>
       <Sidebar />

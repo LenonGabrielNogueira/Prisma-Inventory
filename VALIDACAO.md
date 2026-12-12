@@ -139,3 +139,8 @@ Os testes cobrem os ciclos no horário de São Paulo, a retomada do dia 31, o sa
 2. Faça um recebimento com diferença. Pela gestão, registre uma perda e uma devolução em linhas distintas. Confira os lançamentos, os avisos e o trânsito na aba **Estoque** do item.
 3. Em uma lista com filtros, baixe CSV e PDF. No celular, abra **Compartilhar** e confira o diálogo do sistema. Cancele e verifique que nenhum erro é exibido.
 4. No ambiente de destino, execute as migrations e abra os dois tipos de PDF em sessão autenticada.
+
+### Validação do novo banco
+
+- `npm run test:postgres` reaplica as nove migrations em um PostgreSQL vazio e executa `prisma migrate diff --exit-code` entre o banco migrado e `prisma/schema.prisma` antes de rodar o seed, a reconciliação e a suíte completa.
+- A comparação retornou sem diferenças. O seed rodou duas vezes sem duplicação, a reconciliação ficou sem divergências e os 165 testes em 41 arquivos passaram. `npm run build` e `tsc --noEmit` também passaram.

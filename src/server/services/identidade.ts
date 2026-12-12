@@ -44,11 +44,19 @@ export async function removerMembro(orgId: string, clerkId: string) {
   const empresa = await prisma.empresa.findUnique({
     where: { clerkOrgId: orgId },
   });
-  if (empresa)
+  if (empresa) {
+    const usuarios = await prisma.usuario.findMany({
+      where: { empresaId: empresa.id, clerkId },
+      select: { id: true },
+    });
+    await prisma.usuarioUnidade.deleteMany({
+      where: { usuarioId: { in: usuarios.map((u) => u.id) } },
+    });
     await prisma.usuario.updateMany({
       where: { empresaId: empresa.id, clerkId, removidoEm: null },
       data: { removidoEm: new Date() },
     });
+  }
 }
 export async function contextoDaIdentidade(
   orgId: string,
@@ -65,5 +73,17 @@ export async function contextoDaIdentidade(
     nomeUsuario,
   );
   if (!empresa.ativa) throw new SemPermissao("Esta empresa está desativada.");
-  return { empresaId: empresa.id, usuarioId: usuario.id, papel: usuario.papel };
+  const ctx = { empresaId: empresa.id, usuarioId: usuario.id, papel: usuario.papel };
+  const unidadesPermitidas = await prisma.unidade.findMany({
+    where: {
+      empresaId: empresa.id,
+      ativa: true,
+      ...(usuario.papel === "ADMIN"
+        ? {}
+        : { usuariosVinculados: { some: { usuarioId: usuario.id, empresaId: empresa.id } } }),
+    },
+    select: { id: true, nome: true },
+    orderBy: [{ nome: "asc" }, { id: "asc" }],
+  });
+  return { ...ctx, unidadesPermitidas };
 }

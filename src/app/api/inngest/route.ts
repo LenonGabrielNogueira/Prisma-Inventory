@@ -1,10 +1,10 @@
 import { serve } from "inngest/next";
 import { inngest } from "@/inngest/client";
-import { executarProgramacoes } from "@/inngest/functions/executar-programacoes";
+import { executarProgramacoes, reterAuditoria } from "@/inngest/functions/executar-programacoes";
 
 const handlers = serve({
   client: inngest,
-  functions: [executarProgramacoes],
+  functions: [executarProgramacoes, reterAuditoria],
 });
 
 function comConfiguracao(handler: typeof handlers.GET): typeof handlers.GET {

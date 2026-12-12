@@ -10,6 +10,13 @@ export async function criarContextoUnidade(
   const unidade = await prisma.unidade.create({
     data: { empresaId: base.empresaId, nome: "Unidade de teste" },
   });
+  await prisma.usuarioUnidade.create({
+    data: {
+      empresaId: base.empresaId,
+      usuarioId: base.usuarioId,
+      unidadeId: unidade.id,
+    },
+  });
   return { ...base, unidadeId: unidade.id };
 }
 // Importações dos serviços devem ocorrer após esta configuração.

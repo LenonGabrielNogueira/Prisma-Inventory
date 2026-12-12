@@ -3,29 +3,35 @@ import type { Contexto } from "@/types";
 import { exigirPapel } from "@/server/permissoes";
 import { ConflitoDeDados, NaoEncontrado } from "@/lib/erros";
 import type { ContextoUnidade } from "@/types";
+import {
+  exigirAcessoUnidade,
+  listarUnidadesPermitidas,
+} from "@/server/seguranca/acesso-unidade";
 export async function validarUnidade(
   c: Contexto,
   unidadeId: string,
 ): Promise<ContextoUnidade> {
-  const unidade = await prisma.unidade.findFirst({
-    where: { id: unidadeId, empresaId: c.empresaId, ativa: true },
-  });
-  if (!unidade)
-    throw new NaoEncontrado("Selecione uma unidade ativa da sua empresa.");
-  return { ...c, unidadeId: unidade.id };
+  return exigirAcessoUnidade(c, unidadeId);
 }
-export const listarUnidades = (c: Contexto, limite?: number) =>
-  prisma.unidade.findMany({
-    where: { empresaId: c.empresaId },
+export const listarUnidades = async (c: Contexto, limite?: number) => {
+  const permitidas = c.papel === "ADMIN"
+    ? undefined
+    : (await listarUnidadesPermitidas(c)).map((u) => u.id);
+  return prisma.unidade.findMany({
+    where: {
+      empresaId: c.empresaId,
+      ...(permitidas ? { id: { in: permitidas } } : {}),
+    },
     orderBy: [{ nome: "asc" }, { id: "asc" }],
     take: limite,
   });
+};
 export async function salvarUnidade(
   c: Contexto,
   dados: { nome: string; cnpj?: string; ativa: boolean },
   id?: string,
 ) {
-  exigirPapel(c);
+  exigirPapel(c, ["ADMIN"]);
   if (!id)
     return prisma.unidade.create({
       data: { ...dados, empresaId: c.empresaId },
