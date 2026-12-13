@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { contextoLocalizacao } from "@/server/tela-localizacao";
 import { gerarImagemQr } from "@/server/services/qrcodes";
-import { AppError, mensagemErro } from "@/lib/erros";
+import { AppError } from "@/lib/erros";
+import { mensagemErroNaBorda } from "@/server/erros-borda";
 export const runtime = "nodejs";
 export async function GET(
   req: Request,
@@ -38,7 +39,7 @@ export async function GET(
     );
   } catch (e) {
     return Response.json(
-      { erro: mensagemErro(e) },
+      { erro: await mensagemErroNaBorda(e) },
       { status: e instanceof AppError ? e.status : 500 },
     );
   }

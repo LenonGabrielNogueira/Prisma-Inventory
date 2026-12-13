@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { mensagemErro } from "@/lib/erros";
+import {  } from "@/lib/erros";
+import { mensagemErroNaBorda } from "@/server/erros-borda";
 import {
   idInventarioSchema,
   validarInventario,
@@ -30,7 +31,7 @@ async function executar<T>(
     revalidatePath("/inventarios", "layout");
     return { ok: true, data };
   } catch (e) {
-    return { ok: false, erro: mensagemErro(e) };
+    return { ok: false, erro: await mensagemErroNaBorda(e) };
   }
 }
 

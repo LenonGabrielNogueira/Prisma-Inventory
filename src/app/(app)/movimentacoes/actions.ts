@@ -4,7 +4,8 @@ import { z } from "zod";
 import { executarAcaoUnidade } from "@/server/acoes-unidade";
 import { getContexto } from "@/server/contexto";
 import { getUnidadeAtual } from "@/server/unidade-atual";
-import { mensagemErro, NaoEncontrado } from "@/lib/erros";
+import { NaoEncontrado } from "@/lib/erros";
+import { mensagemErroNaBorda } from "@/server/erros-borda";
 import { movimentacaoSchema } from "@/lib/validacao/movimentacao";
 import { tokenSchema } from "@/lib/validacao/qrcode";
 import { registrarMovimentacao } from "@/server/services/movimentacoes";
@@ -49,7 +50,7 @@ export async function consultarSaldo(
     const saldo = await saldoNaPosicao(c, d.data.id, d.data.posicaoId);
     return { ok: true, data: saldo };
   } catch (e) {
-    return { ok: false, erro: mensagemErro(e) };
+    return { ok: false, erro: await mensagemErroNaBorda(e) };
   }
 }
 
@@ -73,6 +74,6 @@ export async function lerPosicao(entrada: unknown): Promise<Resultado<string>> {
       );
     return { ok: true, data: localizacao.id };
   } catch (e) {
-    return { ok: false, erro: mensagemErro(e) };
+    return { ok: false, erro: await mensagemErroNaBorda(e) };
   }
 }

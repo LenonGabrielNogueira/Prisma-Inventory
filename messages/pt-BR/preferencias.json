@@ -1,0 +1,10 @@
+{
+  "Titulo": "Preferências",
+  "Descricao": "Personalize o idioma e o formato regional da sua conta.",
+  "Idioma": "Idioma",
+  "FormatoRegional": "Formato regional",
+  "Salvar": "Salvar preferências",
+  "Salvando": "Salvando…",
+  "Erro": "Não foi possível salvar as preferências.",
+  "AplicacaoImediata": "A preferência de idioma selecionada é {idioma}."
+}

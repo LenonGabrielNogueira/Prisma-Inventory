@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { AppError, mensagemErro } from "@/lib/erros";
+import { AppError } from "@/lib/erros";
+import { mensagemErroNaBorda } from "@/server/erros-borda";
 import { contextoLocalizacao } from "@/server/tela-localizacao";
 import { tokenSchema } from "@/lib/validacao/qrcode";
 import {
@@ -54,7 +55,7 @@ async function executar<S extends z.ZodType, T>(
     }
     return { ok: true, data };
   } catch (e) {
-    return { ok: false, erro: mensagemErro(e) };
+    return { ok: false, erro: await mensagemErroNaBorda(e) };
   }
 }
 

@@ -8,7 +8,8 @@ import { getContexto } from "@/server/contexto";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { COOKIE_UNIDADE } from "@/server/unidade-atual";
-import { mensagemErro } from "@/lib/erros";
+import {  } from "@/lib/erros";
+import { mensagemErroNaBorda } from "@/server/erros-borda";
 import type { Resultado } from "@/types";
 export async function definirUnidadeAtual(
   entrada: unknown,
@@ -27,7 +28,7 @@ export async function definirUnidadeAtual(
     revalidatePath("/", "layout");
     return { ok: true, data: null };
   } catch (e) {
-    return { ok: false, erro: mensagemErro(e) };
+    return { ok: false, erro: await mensagemErroNaBorda(e) };
   }
 }
 export async function salvar(entrada: unknown) {

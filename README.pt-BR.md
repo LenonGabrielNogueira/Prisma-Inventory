@@ -226,3 +226,11 @@ Na aba **Estoque** do item, consulte o saldo das outras unidades e o trânsito p
 Use **Exportar** no cabeçalho da lista para baixar ou compartilhar PDF ou CSV. O arquivo considera os filtros aplicados. PDF aceita até 2.000 linhas e CSV até 20.000. O compartilhamento usa o seletor do sistema quando o navegador aceita arquivos. Nos demais casos, o arquivo é baixado.
 
 No novo banco PostgreSQL, aplique em ordem as nove migrations até a Fase 6 com `npm run db:migrate` antes de publicar a aplicação. Use `npm run test:postgres` para comparar a estrutura migrada com o schema do Prisma e conferir o seed, a reconciliação e a suíte em um banco PostgreSQL temporário local.
+
+## Fase 9 — idioma (Marco A)
+
+A interface oferece Português (Brasil) e English sem prefixo nas URLs. A ordem de seleção é preferência da conta, cookie do navegador, `Accept-Language`, padrão da empresa e, por último, English. O formato regional é uma preferência separada. Os catálogos ficam em `messages/pt-BR/` e `messages/en/`.
+
+Padrões de glossário para a tradução inglesa: estoque = **stock**; saldo = **balance**; movimentação = **movement**; estorno = **reversal**; ajuste = **adjustment**; quebra = **breakage**; inventário/contagem = **stock count**; rodada = **round**; contagem cíclica = **cycle count**; transferência = **transfer**; em trânsito = **in transit**; romaneio = **packing list**. Os termos de estoque em inglês precisam de revisão humana.
+
+A residência dos dados depende das regiões escolhidas na implantação do Neon e da Vercel; ela não é determinada pelo idioma da interface.

@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import path from "node:path";
+import createNextIntlPlugin from "next-intl/plugin";
 
 // Inclui todos os arquivos do pdfkit (fontes e chunks carregados dinamicamente)
 const arquivosPdfkit = [
@@ -33,4 +34,5 @@ const config: NextConfig = {
   },
 };
 
-export default config;
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+export default withNextIntl(config);

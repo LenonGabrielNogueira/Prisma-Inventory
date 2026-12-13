@@ -6,6 +6,7 @@
 
 Built for companies that run more than one store or warehouse, and that need numbers they can trust.
 
+<<<<<<< HEAD
 [![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io)
@@ -341,3 +342,14 @@ Built by [Lenon Gabriel Nogueira](https://github.com/LenonGabrielNogueira).
 ## 📄 License
 
 No license has been defined yet. Until one is added, all rights are reserved.
+=======
+See the [Portuguese documentation](README.pt-BR.md) for setup and usage.
+
+## Phase 9 — language (Milestone A)
+
+The interface supports Brazilian Portuguese and English without URL prefixes. Language resolution follows account preference, browser cookie, `Accept-Language`, organization default, then English. Regional format is a separate preference. Catalogs are stored under `messages/pt-BR/` and `messages/en/`.
+
+English inventory glossary: estoque = **stock**; saldo = **balance**; movimentação = **movement**; estorno = **reversal**; ajuste = **adjustment**; quebra = **breakage**; inventário/contagem = **stock count**; rodada = **round**; contagem cíclica = **cycle count**; transferência = **transfer**; em trânsito = **in transit**; romaneio = **packing list**. Inventory terms need human review.
+
+Data residency depends on the Neon and Vercel regions selected for deployment; it is not set by the interface language.
+>>>>>>> 2313648 (wip: phase 9 i18n foundations (language selection, error codes, catalogs))

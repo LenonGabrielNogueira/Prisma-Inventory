@@ -144,3 +144,8 @@ Os testes cobrem os ciclos no horário de São Paulo, a retomada do dia 31, o sa
 
 - `npm run test:postgres` reaplica as nove migrations em um PostgreSQL vazio e executa `prisma migrate diff --exit-code` entre o banco migrado e `prisma/schema.prisma` antes de rodar o seed, a reconciliação e a suíte completa.
 - A comparação retornou sem diferenças. O seed rodou duas vezes sem duplicação, a reconciliação ficou sem divergências e os 165 testes em 41 arquivos passaram. `npm run build` e `tsc --noEmit` também passaram.
+## Fase 9 — Marco A (base de idioma)
+
+- Migration regional aplicada em PostgreSQL temporário; `prisma migrate diff --exit-code` sem diferenças; seed repetido e reconciliação sem divergências.
+- `npm run typecheck` e `npm run build` passaram. `npm run test:postgres`: 172 testes em 44 arquivos passaram, incluindo os testes de resolução, paridade de catálogo e persistência de preferência.
+- Cobertura desta etapa: resolução/preferência de idioma, catálogo base, seletor e localização do Clerk. A extração de todos os textos das telas, enums, PDFs/CSV, a migração de todos os erros e o verificador de textos fixos ainda precisam ser concluídos antes de considerar o Marco A aprovado.

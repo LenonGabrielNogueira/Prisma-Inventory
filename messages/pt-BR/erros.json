@@ -1,0 +1,14 @@
+{
+  "erro": { "generico": "Não foi possível concluir. Tente novamente." },
+  "registro": { "nao_encontrado": "Registro não encontrado." },
+  "permissao": { "negada": "Você não tem permissão para esta ação." },
+  "dados": { "conflito": "Já existe um cadastro com esses dados nesta empresa." },
+  "entrada": { "invalida": "Dados inválidos." },
+  "validacao": {
+    "tipo": "Informe um valor válido.",
+    "formato": "Formato inválido.",
+    "minimo": "O valor precisa ser pelo menos {minimo}.",
+    "maximo": "O valor precisa ser no máximo {maximo}.",
+    "chaves": "A solicitação contém campos não reconhecidos."
+  }
+}

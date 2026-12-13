@@ -1,6 +1,7 @@
 import { getContexto } from "@/server/contexto";
 import { getUnidadeAtual } from "@/server/unidade-atual";
-import { AppError, mensagemErro, NaoEncontrado } from "@/lib/erros";
+import { AppError, NaoEncontrado } from "@/lib/erros";
+import { mensagemErroNaBorda } from "@/server/erros-borda";
 import { carregarFotoAvaria } from "@/server/services/imagekit";
 
 export async function GET(
@@ -20,7 +21,7 @@ export async function GET(
     });
   } catch (e) {
     return Response.json(
-      { erro: mensagemErro(e) },
+      { erro: await mensagemErroNaBorda(e) },
       { status: e instanceof AppError ? e.status : 500, headers },
     );
   }

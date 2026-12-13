@@ -1,24 +1,28 @@
+import { codigosErro } from "@/lib/codigos-erro";
+
 export class AppError extends Error {
   constructor(
     message: string,
     public status = 400,
+    public codigo: string | null = null,
+    public parametros: Record<string, string | number> = {},
   ) {
     super(message);
   }
 }
 export class NaoEncontrado extends AppError {
   constructor(message = "Registro não encontrado.") {
-    super(message, 404);
+    super(message, 404, codigosErro.registroNaoEncontrado);
   }
 }
 export class SemPermissao extends AppError {
   constructor(message = "Você não tem permissão para esta ação.") {
-    super(message, 403);
+    super(message, 403, codigosErro.permissaoNegada);
   }
 }
 export class ConflitoDeDados extends AppError {
   constructor(message: string) {
-    super(message, 409);
+    super(message, 409, codigosErro.conflito);
   }
 }
 export function mensagemErro(e: unknown): string {
@@ -31,3 +35,4 @@ export function mensagemErro(e: unknown): string {
   );
   return "Não foi possível concluir. Tente novamente.";
 }
+

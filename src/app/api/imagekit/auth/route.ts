@@ -1,7 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import ImageKit from "imagekit";
 import { z } from "zod";
-import { AppError, mensagemErro, NaoEncontrado } from "@/lib/erros";
+import { AppError, NaoEncontrado } from "@/lib/erros";
+import { mensagemErroNaBorda } from "@/server/erros-borda";
 import { getContexto } from "@/server/contexto";
 import { exigirPapel } from "@/server/permissoes";
 import { getUnidadeAtual } from "@/server/unidade-atual";
@@ -49,7 +50,7 @@ export async function POST(req: Request) {
     );
   } catch (e) {
     return Response.json(
-      { erro: mensagemErro(e) },
+      { erro: await mensagemErroNaBorda(e) },
       { status: e instanceof AppError ? e.status : 500, headers },
     );
   }

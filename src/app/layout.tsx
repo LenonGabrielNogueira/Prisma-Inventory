@@ -1,33 +1,51 @@
 import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { ptBR } from "@clerk/localizations";
+import { enUS, ptBR } from "@clerk/localizations";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { auth } from "@clerk/nextjs/server";
+import { cookies, headers } from "next/headers";
+import { prisma } from "@/server/db";
+import { detectarIdiomaNavegador } from "@/lib/i18n/resolver-idioma";
+import { AvisoIdioma } from "@/components/layout/aviso-idioma";
+import type { Idioma } from "@/lib/i18n/config";
 import { Toaster } from "sonner";
 import "./globals.css";
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: { default: "Inventário", template: "%s | Inventário" },
-  description: "Cadastros e itens da sua empresa.",
-  manifest: "/manifest.webmanifest",
-  appleWebApp: {
-    capable: true,
-    title: "Inventário",
-    statusBarStyle: "default",
-  },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
-};
-export const viewport: Viewport = {
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("comum");
+  return {
+    title: { default: t("Marca"), template: `%s | ${t("Marca")}` },
+    description: t("DescricaoApp"),
+    manifest: "/manifest.webmanifest",
+    appleWebApp: { capable: true, title: t("Marca"), statusBarStyle: "default" },
+    icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+  };
+}export const viewport: Viewport = {
   themeColor: "#047857",
   width: "device-width",
   initialScale: 1,
 };
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const [locale, messages, sessao, jar, cabecalhos] = await Promise.all([
+    getLocale(), getMessages(), auth(), cookies(), headers(),
+  ]);
+  const preferencia = sessao.userId
+    ? await prisma.preferenciaUsuario.findUnique({ where: { clerkId: sessao.userId }, select: { idioma: true } })
+    : null;
+  const candidato = !preferencia?.idioma && !jar.get("idioma")
+    ? detectarIdiomaNavegador(cabecalhos.get("accept-language"))
+    : undefined;
+  const sugestao = candidato && candidato !== locale && jar.get("idioma-aviso-dispensado")?.value !== candidato
+    ? candidato as Idioma
+    : undefined;
   return (
     <ClerkProvider
-      localization={ptBR}
+      localization={locale === "en" ? enUS : ptBR}
       appearance={{
         elements: {
           userButtonTrigger: "min-h-11 min-w-11",
@@ -36,10 +54,13 @@ export default function RootLayout({
         },
       }}
     >
-      <html lang="pt-BR">
+      <html lang={locale}>
         <body>
-          {children}
-          <Toaster richColors closeButton position="top-right" />
+          <NextIntlClientProvider messages={messages}>
+            {children}
+            {sugestao && <AvisoIdioma idioma={sugestao} />}
+            <Toaster richColors closeButton position="top-right" />
+          </NextIntlClientProvider>
         </body>
       </html>
     </ClerkProvider>

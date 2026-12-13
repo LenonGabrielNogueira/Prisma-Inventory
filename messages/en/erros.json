@@ -1,0 +1,14 @@
+{
+  "erro": { "generico": "We couldn't complete that. Try again." },
+  "registro": { "nao_encontrado": "Record not found." },
+  "permissao": { "negada": "You are not allowed to perform this action." },
+  "dados": { "conflito": "A record with this information already exists in this organization." },
+  "entrada": { "invalida": "Invalid data." },
+  "validacao": {
+    "tipo": "Enter a valid value.",
+    "formato": "Invalid format.",
+    "minimo": "The value must be at least {minimo}.",
+    "maximo": "The value must be at most {maximo}.",
+    "chaves": "The request contains unrecognized fields."
+  }
+}

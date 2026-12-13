@@ -87,3 +87,21 @@
 - A migração concede acesso a todas as unidades ativas aos usuários existentes
   que não são ADMIN, preservando a operação após o deploy.
 
+## Fase 9 — decisões do Marco A
+
+- Idioma e formato regional são resolvidos separadamente. A preferência da
+  pessoa tem precedência sobre cookie, navegador e padrão da empresa; o formato
+  regional usa a região anunciada pelo navegador antes do padrão do idioma.
+- A opção pt-BR segue como padrão do banco e da interface para preservar as
+  contas existentes. A seleção de idioma usa cookie essencial e, para usuários
+  autenticados, uma preferência associada ao Clerk ID global da pessoa.
+- A pseudo-localização de desenvolvimento pode ser ativada com o cookie
+  `pseudo-locale=on`; o request handler ignora esse cookie em produção.
+- Os PDFs existentes usam fontes padrão com cobertura Latin-1. Idiomas com
+  outros alfabetos exigem uma fonte embutida e ficam fora dos dois idiomas
+  atuais.
+- Justificativas e outros textos livres já gravados continuam no idioma usado
+  na criação; conteúdo digitado por usuários não é traduzido.
+- Os cookies de sessão do Clerk, idioma e unidade atual são essenciais para
+  autenticação, preferência de idioma e operação da unidade selecionada.
+

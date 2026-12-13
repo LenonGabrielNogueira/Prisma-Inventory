@@ -163,40 +163,43 @@ enum TipoCodigoBarras {
 }
 
 model Empresa {
-  eventosAuditoria     EventoAuditoria[]
-  usuariosUnidades     UsuarioUnidade[]
-  proxTransferencia    Int                   @default(1)
-  transferencias       Transferencia[]
-  transferenciaItens   TransferenciaItem[]
-  proxInventario       Int                   @default(1)
-  inventarios          Inventario[]
-  inventarioLinhas     InventarioLinha[]
-  inventarioContagens  InventarioContagem[]
-  saldos               Saldo[]
-  movimentacoes        Movimentacao[]
-  motivosQuebra        MotivoQuebra[]
-  motivosQuebraPadrao  MotivosQuebraPadrao?
-  id                   String                @id @default(cuid())
-  clerkOrgId           String                @unique
-  nome                 String
-  cnpj                 String?
-  ativa                Boolean               @default(true)
-  proxCodigo           Int                   @default(1)
-  criadoEm             DateTime              @default(now())
-  qrcodes              QRCode[]
-  secoes               Secao[]
-  modulos              Modulo[]
-  prateleiras          Prateleira[]
-  posicoes             Posicao[]
-  alocacoes            ItemPosicao[]
-  unidades             Unidade[]
-  usuarios             Usuario[]
-  categorias           Categoria[]
-  itens                Item[]
-  codigosBarras        CodigoBarras[]
-  programacoes         Programacao[]
-  programacaoItens     ProgramacaoItem[]
-  programacaoExecucoes ProgramacaoExecucao[]
+  eventosAuditoria                 EventoAuditoria[]
+  usuariosUnidades                 UsuarioUnidade[]
+  proxTransferencia                Int                   @default(1)
+  transferencias                   Transferencia[]
+  transferenciaItens               TransferenciaItem[]
+  proxInventario                   Int                   @default(1)
+  inventarios                      Inventario[]
+  inventarioLinhas                 InventarioLinha[]
+  inventarioContagens              InventarioContagem[]
+  saldos                           Saldo[]
+  movimentacoes                    Movimentacao[]
+  motivosQuebra                    MotivoQuebra[]
+  motivosQuebraPadrao              MotivosQuebraPadrao?
+  id                               String                @id @default(cuid())
+  clerkOrgId                       String                @unique
+  nome                             String
+  idiomaPadrao                     String                @default("pt-BR")
+  moeda                            String                @default("BRL")
+  configuracaoRegionalConfirmadaEm DateTime?
+  cnpj                             String?
+  ativa                            Boolean               @default(true)
+  proxCodigo                       Int                   @default(1)
+  criadoEm                         DateTime              @default(now())
+  qrcodes                          QRCode[]
+  secoes                           Secao[]
+  modulos                          Modulo[]
+  prateleiras                      Prateleira[]
+  posicoes                         Posicao[]
+  alocacoes                        ItemPosicao[]
+  unidades                         Unidade[]
+  usuarios                         Usuario[]
+  categorias                       Categoria[]
+  itens                            Item[]
+  codigosBarras                    CodigoBarras[]
+  programacoes                     Programacao[]
+  programacaoItens                 ProgramacaoItem[]
+  programacaoExecucoes             ProgramacaoExecucao[]
 }
 
 model Unidade {
@@ -216,6 +219,7 @@ model Unidade {
   id           String        @id @default(cuid())
   empresaId    String
   nome         String
+  fusoHorario  String        @default("America/Sao_Paulo")
   cnpj         String?
   ativa        Boolean       @default(true)
   criadoEm     DateTime      @default(now())
@@ -237,6 +241,7 @@ model Usuario {
   inventarioContagens      InventarioContagem[]
   movimentacoes            Movimentacao[]
   removidoEm               DateTime?
+  anonimizadoEm            DateTime?
   nome                     String?
   id                       String               @id @default(cuid())
   clerkId                  String
@@ -247,6 +252,13 @@ model Usuario {
 
   @@unique([clerkId, empresaId])
   @@index([empresaId])
+}
+
+model PreferenciaUsuario {
+  clerkId         String   @id
+  idioma          String?
+  formatoRegional String?
+  atualizadoEm    DateTime @updatedAt
 }
 
 model UsuarioUnidade {

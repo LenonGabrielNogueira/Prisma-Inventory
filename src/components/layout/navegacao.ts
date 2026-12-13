@@ -1,27 +1,12 @@
 import type { Papel } from "@prisma/client";
 import {
-  ArrowLeftRight,
-  Boxes,
-  Building2,
-  ClipboardList,
-  CalendarClock,
-  LayoutDashboard,
-  MapPin,
-  Package,
-  QrCode,
-  ScanLine,
-  Search,
-  Settings,
-  Store,
-  Tags,
-  type LucideIcon,
+  ArrowLeftRight, Boxes, Building2, ClipboardList, CalendarClock,
+  LayoutDashboard, MapPin, Package, QrCode, ScanLine, Search, Settings,
+  Store, Tags, Settings2, type LucideIcon,
 } from "lucide-react";
 
 export const gruposNavegacao = [
-  "Operação",
-  "Cadastros",
-  "Estrutura",
-  "Configurações",
+  "Operacao", "Cadastros", "Estrutura", "Configuracoes",
 ] as const;
 
 type ItemNavegacao = {
@@ -29,69 +14,25 @@ type ItemNavegacao = {
   nome: string;
   icone: LucideIcon;
   grupo?: (typeof gruposNavegacao)[number];
-  nomeMobile?: string;
   apenasMobile?: boolean;
   papeis?: readonly Papel[];
 };
 
 export const navegacao: readonly ItemNavegacao[] = [
-  {
-    href: "/dashboard",
-    nome: "Visão geral",
-    nomeMobile: "Dashboard",
-    icone: LayoutDashboard,
-    grupo: "Operação",
-  },
+  { href: "/dashboard", nome: "VisaoGeral", icone: LayoutDashboard, grupo: "Operacao" },
   { href: "/itens", nome: "Itens", icone: Package, grupo: "Cadastros" },
-  { href: "/estoque", nome: "Estoque", icone: Boxes, grupo: "Operação" },
-  {
-    href: "/transferencias",
-    nome: "Transferências",
-    icone: ArrowLeftRight,
-    grupo: "Operação",
-  },
-  {
-    href: "/movimentacoes",
-    nome: "Movimentações",
-    icone: ArrowLeftRight,
-    grupo: "Operação",
-  },
-  {
-    href: "/localizacoes",
-    nome: "Localizações",
-    icone: MapPin,
-    grupo: "Estrutura",
-  },
-  { href: "/escanear", nome: "Escanear", icone: ScanLine, grupo: "Operação" },
-  { href: "/qrcodes", nome: "QR Codes", icone: QrCode, grupo: "Estrutura" },
+  { href: "/estoque", nome: "Estoque", icone: Boxes, grupo: "Operacao" },
+  { href: "/transferencias", nome: "Transferencias", icone: ArrowLeftRight, grupo: "Operacao" },
+  { href: "/movimentacoes", nome: "Movimentacoes", icone: ArrowLeftRight, grupo: "Operacao" },
+  { href: "/localizacoes", nome: "Localizacoes", icone: MapPin, grupo: "Estrutura" },
+  { href: "/escanear", nome: "Escanear", icone: ScanLine, grupo: "Operacao" },
+  { href: "/qrcodes", nome: "QRCodes", icone: QrCode, grupo: "Estrutura" },
   { href: "/categorias", nome: "Categorias", icone: Tags, grupo: "Cadastros" },
   { href: "/unidades", nome: "Unidades", icone: Store, grupo: "Estrutura" },
-  {
-    href: "/empresas",
-    nome: "Empresa",
-    nomeMobile: "Empresas",
-    icone: Building2,
-    grupo: "Estrutura",
-  },
-  {
-    href: "/configuracoes/motivos-quebra",
-    nome: "Motivos de quebra",
-    icone: Settings,
-    grupo: "Configurações",
-    apenasMobile: true,
-    papeis: ["ADMIN", "GERENTE"],
-  },
-  {
-    href: "/inventarios",
-    nome: "Inventários",
-    icone: ClipboardList,
-    grupo: "Operação",
-  },
-  {
-    href: "/programacoes",
-    nome: "Programações",
-    icone: CalendarClock,
-    grupo: "Operação",
-  },
+  { href: "/empresas", nome: "Empresas", icone: Building2, grupo: "Estrutura" },
+  { href: "/configuracoes/motivos-quebra", nome: "MotivosQuebra", icone: Settings, grupo: "Configuracoes", apenasMobile: true, papeis: ["ADMIN", "GERENTE"] },
+  { href: "/inventarios", nome: "Inventarios", icone: ClipboardList, grupo: "Operacao" },
+  { href: "/programacoes", nome: "Programacoes", icone: CalendarClock, grupo: "Operacao" },
   { href: "/busca", nome: "Busca", icone: Search, apenasMobile: true },
+  { href: "/preferencias", nome: "Preferencias", icone: Settings2, grupo: "Configuracoes" },
 ];

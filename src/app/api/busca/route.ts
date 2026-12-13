@@ -2,7 +2,8 @@ import { z } from "zod";
 import { getContexto } from "@/server/contexto";
 import { getUnidadeAtual } from "@/server/unidade-atual";
 import { buscar, buscarLocalizacoes } from "@/server/services/busca";
-import { AppError, mensagemErro, NaoEncontrado } from "@/lib/erros";
+import { AppError, NaoEncontrado } from "@/lib/erros";
+import { mensagemErroNaBorda } from "@/server/erros-borda";
 export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const parametros = new URL(req.url).searchParams;
@@ -35,7 +36,7 @@ export async function GET(req: Request) {
     );
   } catch (e) {
     return Response.json(
-      { erro: mensagemErro(e) },
+      { erro: await mensagemErroNaBorda(e) },
       { status: e instanceof AppError ? e.status : 500 },
     );
   }
