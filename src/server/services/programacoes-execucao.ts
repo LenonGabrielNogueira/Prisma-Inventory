@@ -45,6 +45,8 @@ async function registrarOcorrencia(
   manual: boolean,
 ) {
   const id = randomUUID();
+  const unidade = await tx.unidade.findFirst({ where: { id: p.unidadeId, empresaId: p.empresaId }, select: { fusoHorario: true } });
+  const fuso = unidade?.fusoHorario ?? "America/Sao_Paulo";
   const inseridas = await tx.$executeRaw`
     INSERT INTO "ProgramacaoExecucao" (id, "empresaId", "programacaoId", "previstaPara", "executadaEm", status, manual)
     VALUES (${id}, ${p.empresaId}, ${p.id}, ${previstaPara}::timestamptz AT TIME ZONE 'UTC',
@@ -63,6 +65,7 @@ async function registrarOcorrencia(
             p.recorrencia,
             agora,
             p.inicioEm ?? previstaPara,
+            fuso,
           ),
   };
   if (!inseridas) {
@@ -87,7 +90,7 @@ async function registrarOcorrencia(
       },
       {
         ...escopo,
-        nome: p.nome + " - " + formatarDataProgramacao(previstaPara, true),
+            nome: p.nome + " - " + formatarDataProgramacao(previstaPara, true, fuso),
       },
       p.id,
     );

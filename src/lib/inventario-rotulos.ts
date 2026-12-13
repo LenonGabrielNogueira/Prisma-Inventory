@@ -23,15 +23,15 @@ export const nomesAjuste: Record<AjusteLinha, string> = {
   IGNORADO: "Ignorado",
 };
 
-export function quantidadeInventario(valor: string | null) {
-  return valor?.replace(".", ",") ?? "—";
+export function quantidadeInventario(valor: string | null, locale = "pt-BR", casas = 3) {
+  return valor === null ? "—" : new Intl.NumberFormat(locale,{maximumFractionDigits:casas}).format(Number(valor));
 }
 
-export function dinheiroInventario(valor: string | null) {
+export function dinheiroInventario(valor: string | null, locale = "pt-BR", moeda = "BRL") {
   return valor === null
     ? "—"
-    : new Intl.NumberFormat("pt-BR", {
+    : new Intl.NumberFormat(locale, {
         style: "currency",
-        currency: "BRL",
+        currency: moeda,
       }).format(valor as `${number}`);
 }

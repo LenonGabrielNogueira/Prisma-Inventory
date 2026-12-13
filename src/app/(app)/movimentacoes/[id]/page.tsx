@@ -7,6 +7,7 @@ import {
   TipoMovimentacaoBadge,
 } from "@/components/movimentacoes/historico-tabela";
 import { getContexto } from "@/server/contexto";
+import { rotuloUsuario } from "@/lib/usuario-rotulos";
 import { carregarOu404 } from "@/server/tela-localizacao";
 import { getUnidadeAtual } from "@/server/unidade-atual";
 import { obterMovimentacao } from "@/server/services/movimentacoes";
@@ -20,12 +21,12 @@ export default async function DetalheMovimentacao({
   const u = await getUnidadeAtual(c);
   if (!u) return <EstadoVazio texto="Selecione a unidade da movimentação." />;
   const m = await carregarOu404(() => obterMovimentacao(u, id));
-  const dados = camposMovimentacao(m);
+  const dados = camposMovimentacao(m,c.formatoRegional,c.fusoHorario);
   const campos = [
     ["Item", `${m.item.nome} · #${m.item.codigoInterno}`],
     ["Data", dados.data],
     ["Quantidade", dados.quantidade],
-    ["Usuário", m.usuario.nome ?? m.usuario.clerkId],
+    ["Usuário", rotuloUsuario(m.usuario)],
     ["Origem", dados.origem],
     ["Destino", dados.destino],
     ["Saldo após", dados.saldo],

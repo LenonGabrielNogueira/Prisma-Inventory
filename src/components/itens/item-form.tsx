@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -8,17 +8,25 @@ import { itemSchema } from "@/lib/validacao/item";
 import { salvar } from "@/app/(app)/itens/actions";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { CampoMoeda } from "@/components/comum/campo-moeda";
+import { UNIDADES_MEDIDA } from "@/lib/i18n/unidades-medida";
+import { useTranslations } from "next-intl";
 type Dados = z.infer<typeof itemSchema>;
 export function ItemForm({
   categorias,
   item,
+  moeda = "BRL",
+  locale = "pt-BR",
 }: {
   categorias: { id: string; nome: string }[];
   item?: Dados & { id: string; codigoInterno: string };
+  moeda?: string;
+  locale?: string;
 }) {
+  const tUnidade = useTranslations("unidades-medida");
   const router = useRouter();
   const {
-    register,
+    register, watch, setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<z.input<typeof itemSchema>, unknown, Dados>({
@@ -46,12 +54,12 @@ export function ItemForm({
             router.refresh();
           } else toast.error(r.erro);
         } catch {
-          toast.error("Não foi possível salvar.");
+          toast.error("NÃ£o foi possÃ­vel salvar.");
         }
       })}
     >
       <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
-        Código interno:{" "}
+        CÃ³digo interno:{" "}
         {item?.codigoInterno ?? "gerado automaticamente ao salvar"}
       </p>
       <label>
@@ -59,7 +67,7 @@ export function ItemForm({
         <Input {...register("nome")} />
       </label>
       <label>
-        Descrição
+        DescriÃ§Ã£o
         <textarea {...register("descricao")} />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -76,15 +84,15 @@ export function ItemForm({
         </label>
         <label>
           Unidade de medida
-          <Input {...register("unidadeMedida")} />
+          <select className="h-11 w-full rounded-md border px-3" {...register("unidadeMedida")}>
+            {!UNIDADES_MEDIDA.includes((item?.unidadeMedida ?? "UN") as never) && <option value={item?.unidadeMedida}>{item?.unidadeMedida}</option>}
+            {UNIDADES_MEDIDA.map(u=><option key={u} value={u}>{tUnidade(u)}</option>)}
+          </select>
         </label>
-        <label>
-          Valor unitário (R$)
-          <Input inputMode="decimal" {...register("valorUnitario")} />
-        </label>
+          <CampoMoeda name="valorUnitario" value={watch("valorUnitario") ?? ""} onChange={v=>setValue("valorUnitario",v,{shouldDirty:true})} moeda={moeda} locale={locale} />
         <label>
           Imagem (URL HTTPS)
-          <Input {...register("imagemUrl")} placeholder="https://…" />
+          <Input {...register("imagemUrl")} placeholder="https://â€¦" />
         </label>
       </div>
       <label className="flex min-h-11 items-center gap-3">
@@ -99,8 +107,9 @@ export function ItemForm({
         </p>
       ))}
       <Button disabled={isSubmitting}>
-        {isSubmitting ? "Salvando…" : "Salvar item"}
+        {isSubmitting ? "Salvandoâ€¦" : "Salvar item"}
       </Button>
     </form>
   );
 }
+

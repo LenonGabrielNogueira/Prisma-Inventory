@@ -24,6 +24,7 @@ export function ItemExtraDialog({
   posicoes,
   exigePosicao,
   aoAbrir,
+  locale,
 }: {
   id: string;
   rodada: number;
@@ -31,6 +32,7 @@ export function ItemExtraDialog({
   posicoes: OpcaoPosicao[];
   exigePosicao: boolean;
   aoAbrir: () => void;
+  locale?: string;
 }) {
   const [aberto, setAberto] = useState(false);
   const [item, setItem] = useState<ItemContagem | null>(null);
@@ -102,7 +104,7 @@ export function ItemExtraDialog({
             });
           }}
         >
-          <CampoQuantidade unidade={item?.unidadeMedida} />
+          <CampoQuantidade unidade={item?.unidadeMedida} locale={locale} />
           {erro && (
             <p role="alert" className="text-red-700">
               {erro}

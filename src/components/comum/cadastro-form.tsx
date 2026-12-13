@@ -8,19 +8,20 @@ import type { Resultado } from "@/types";
 import { cadastroSchema } from "@/lib/validacao/unidade";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { SeletorFuso } from "@/components/regional/seletor-fuso";
 type Dados = z.infer<typeof cadastroSchema>;
 export function CadastroForm({
   registro,
   acao,
   titulo,
 }: {
-  registro?: { id?: string; nome: string; cnpj: string | null; ativa: boolean };
+  registro?: { id?: string; nome: string; cnpj: string | null; ativa: boolean; fusoHorario?: string };
   acao: (d: unknown) => Promise<Resultado<null>>;
   titulo: string;
 }) {
   const router = useRouter();
   const {
-    register,
+    register, watch, setValue,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -30,6 +31,7 @@ export function CadastroForm({
       nome: registro?.nome ?? "",
       cnpj: registro?.cnpj ?? "",
       ativa: registro?.ativa ?? true,
+      fusoHorario: registro?.fusoHorario ?? "America/Sao_Paulo",
     },
   });
   return (
@@ -65,6 +67,7 @@ export function CadastroForm({
       <label className="flex min-h-11 items-center gap-3">
         <input type="checkbox" {...register("ativa")} /> Ativa
       </label>
+      <SeletorFuso value={watch("fusoHorario") ?? "America/Sao_Paulo"} onChange={v=>setValue("fusoHorario",v,{shouldDirty:true,shouldValidate:true})} />
       {Object.entries(errors).map(([key, e]) => (
         <p key={key} role="alert" className="text-red-700">
           {e.message}

@@ -28,13 +28,16 @@ export const listarUnidades = async (c: Contexto, limite?: number) => {
 };
 export async function salvarUnidade(
   c: Contexto,
-  dados: { nome: string; cnpj?: string; ativa: boolean },
+  dados: { nome: string; cnpj?: string; ativa: boolean; fusoHorario?: string },
   id?: string,
 ) {
   exigirPapel(c, ["ADMIN"]);
+  const { fusoValido } = await import("@/lib/i18n/fuso");
+  const dadosUnidade = { ...dados };
+  if (dados.fusoHorario && !fusoValido(dados.fusoHorario)) throw new ConflitoDeDados("Fuso horário inválido.");
   if (!id)
     return prisma.unidade.create({
-      data: { ...dados, empresaId: c.empresaId },
+      data: { ...dadosUnidade, fusoHorario: dados.fusoHorario ?? "America/Sao_Paulo", empresaId: c.empresaId },
     });
   return prisma.$transaction(async (tx) => {
     if (!dados.ativa) {
@@ -56,7 +59,7 @@ export async function salvarUnidade(
     }
     const r = await tx.unidade.updateMany({
       where: { id, empresaId: c.empresaId },
-      data: dados,
+      data: dadosUnidade,
     });
     if (!r.count) throw new NaoEncontrado();
   });

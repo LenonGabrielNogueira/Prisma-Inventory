@@ -15,6 +15,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmacaoTransferencia } from "./confirmacao-transferencia";
+import { useLocale } from "next-intl";
+import { lerNumeroEstrito } from "@/lib/i18n/numero";
+import { casasUnidade } from "@/lib/i18n/unidades-medida";
+import { CampoNumero } from "@/components/comum/campo-numero";
 
 type Item = {
   id: string;
@@ -73,12 +77,16 @@ export function TransferenciaForm({
   origem,
   destinos,
   posicoes,
+  locale: localeProp,
 }: {
   origem: { id: string; nome: string };
   destinos: { id: string; nome: string }[];
   posicoes: OpcaoPosicao[];
+  locale?: string;
 }) {
   const router = useRouter();
+  const idioma = useLocale();
+  const locale = localeProp ?? idioma;
   const [chave, setChave] = useState("");
   const [linhas, setLinhas] = useState<Linha[]>(() => [novaLinha("inicial")]);
   const [destino, setDestino] = useState("");
@@ -99,6 +107,8 @@ export function TransferenciaForm({
   function confirmar() {
     iniciar(async () => {
       try {
+        const normalizadas = linhas.map(l => l.item ? lerNumeroEstrito(l.quantidade, locale, casasUnidade(l.item.unidadeMedida)) : null);
+        if (normalizadas.some(q => q === null)) { toast.error("Informe quantidades no formato regional correto."); return; }
         const r = await enviar({
           chaveIdempotencia: chave,
           unidadeOrigemId: origem.id,
@@ -108,7 +118,7 @@ export function TransferenciaForm({
           itens: linhas.map((l) => ({
             itemId: l.item?.id,
             posicaoOrigemId: l.posicao,
-            quantidade: l.quantidade,
+            quantidade: normalizadas[linhas.indexOf(l)]!,
           })),
         });
         if (!r.ok) {
@@ -201,13 +211,14 @@ export function TransferenciaForm({
           )}
           <label className="grid gap-1">
             Quantidade {l.item && `(${l.item.unidadeMedida})`}
-            <Input
+            <CampoNumero
               required
-              inputMode="decimal"
-              maxLength={40}
+              name={`quantidade-${l.chave}`}
+              maxCasas={casasUnidade(l.item?.unidadeMedida ?? "UN")}
+              locale={locale}
               className="min-h-11"
               value={l.quantidade}
-              onChange={(e) => editar(l.chave, { quantidade: e.target.value })}
+              onChange={(quantidade) => editar(l.chave, { quantidade })}
             />
           </label>
           {linhas.length > 1 && (

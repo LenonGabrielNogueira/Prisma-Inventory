@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { formatarCelula } from "@/server/exportacao/csv";
 import { truncar } from "@/server/exportacao/pdf-tabela";
@@ -39,9 +39,13 @@ const s = StyleSheet.create({
 export function RomaneioTransferenciaPdf({
   transferencia: t,
   empresa,
+  locale="pt-BR",
+  timeZone="UTC",
 }: {
   transferencia: Transferencia;
   empresa: string;
+  locale?: string;
+  timeZone?: string;
 }) {
   const recebida = !!t.recebidoEm;
   return (
@@ -51,22 +55,22 @@ export function RomaneioTransferenciaPdf({
           <Text style={s.titulo}>Romaneio {t.codigo}</Text>
           <Text style={s.meta}>{truncar(empresa, 80)}</Text>
           <Text style={s.meta}>
-            Origem · {truncar(t.unidadeOrigem.nome, 75)}
+            Origem Â· {truncar(t.unidadeOrigem.nome, 75)}
           </Text>
           <Text style={s.meta}>
-            Destino · {truncar(t.unidadeDestino.nome, 75)}
+            Destino Â· {truncar(t.unidadeDestino.nome, 75)}
           </Text>
           <Text style={s.meta}>
-            Envio · {formatarCelula(t.enviadoEm)}
-            {recebida && `   Recebimento · ${formatarCelula(t.recebidoEm)}`}
+            Envio Â· {formatarCelula(t.enviadoEm, locale, timeZone)}
+            {recebida && `   Recebimento Â· ${formatarCelula(t.recebidoEm, locale, timeZone)}`}
           </Text>
           <Text style={s.meta}>
-            Referência · {truncar(t.referencia ?? "Sem referência", 65)}
+            ReferÃªncia Â· {truncar(t.referencia ?? "Sem referÃªncia", 65)}
           </Text>
           <View style={[s.linha, s.destaque]}>
             <Text style={s.item}>Item</Text>
-            <Text style={s.campo}>Código interno</Text>
-            <Text style={s.campo}>Posição de origem</Text>
+            <Text style={s.campo}>CÃ³digo interno</Text>
+            <Text style={s.campo}>PosiÃ§Ã£o de origem</Text>
             <Text style={s.campo}>Enviada</Text>
             {recebida && <Text style={s.campo}>Recebida</Text>}
           </View>
@@ -76,14 +80,14 @@ export function RomaneioTransferenciaPdf({
             <Text style={s.item}>{truncar(l.item.nome, 60)}</Text>
             <Text style={s.campo}>{l.item.codigoInterno}</Text>
             <Text style={s.campo}>
-              {l.posicaoOrigem?.codigo ?? "Sem posição"}
+              {l.posicaoOrigem?.codigo ?? "Sem posiÃ§Ã£o"}
             </Text>
             <Text style={s.campo}>
-              {formatarCelula(l.quantidadeEnviada)} {l.item.unidadeMedida}
+              {formatarCelula(l.quantidadeEnviada, locale, timeZone)} {l.item.unidadeMedida}
             </Text>
             {recebida && (
               <Text style={s.campo}>
-                {formatarCelula(l.quantidadeRecebida)} {l.item.unidadeMedida}
+                {formatarCelula(l.quantidadeRecebida, locale, timeZone)} {l.item.unidadeMedida}
               </Text>
             )}
           </View>
@@ -96,10 +100,11 @@ export function RomaneioTransferenciaPdf({
           fixed
           style={s.rodape}
           render={({ pageNumber, totalPages }) =>
-            `Página ${pageNumber} de ${totalPages}`
+            `PÃ¡gina ${pageNumber} de ${totalPages}`
           }
         />
       </Page>
     </Document>
   );
 }
+

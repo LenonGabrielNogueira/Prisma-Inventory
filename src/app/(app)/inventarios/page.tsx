@@ -42,6 +42,8 @@ export default async function Inventarios({
       <CardAvisos
         avisos={avisos.filter((a) => !a.tipo.startsWith("TRANSFERENCIA_"))}
         faixa
+        fuso={u.fusoHorario}
+        locale={c.formatoRegional ?? c.idioma}
       />
       <form className="mb-5 flex flex-wrap items-end gap-3">
         <label className="min-w-0">

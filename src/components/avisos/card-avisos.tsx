@@ -7,10 +7,14 @@ export function CardAvisos({
   avisos,
   faixa = false,
   titulo = "Avisos de inventário",
+  fuso = "UTC",
+  locale = "pt-BR",
 }: {
   avisos: AvisoInventario[];
   faixa?: boolean;
   titulo?: string;
+  fuso?: string;
+  locale?: string;
 }) {
   if (faixa && avisos.length === 0) return null;
   return (
@@ -40,7 +44,7 @@ export function CardAvisos({
               </Link>
               <p className="text-sm text-slate-700">
                 <time dateTime={a.data.toISOString()}>
-                  {formatarDataProgramacao(a.data)}
+                  {formatarDataProgramacao(a.data,false,fuso,locale)}
                 </time>
                 {a.motivo && <> · {a.motivo}</>}
               </p>

@@ -21,6 +21,10 @@ import type { Resultado } from "@/types";
 import { SeletorItem } from "./seletor-item";
 import { SeletorPosicao, type OpcaoPosicao } from "./seletor-posicao";
 import { FotosAvariaUpload, type FotoAvaria } from "./fotos-avaria-upload";
+import { useLocale } from "next-intl";
+import { lerNumeroEstrito } from "@/lib/i18n/numero";
+import { casasUnidade } from "@/lib/i18n/unidades-medida";
+import { CampoNumero } from "@/components/comum/campo-numero";
 
 type Tipo = (typeof tiposLancamento)[number];
 const passos = ["Item", "Posição", "Quantidade", "Detalhes"];
@@ -34,6 +38,7 @@ export function MovimentacaoForm({
   posicoes,
   motivos,
   habilitarFotos,
+  locale: localeProp,
 }: {
   tipoInicial: Tipo;
   tipos: readonly Tipo[];
@@ -43,8 +48,11 @@ export function MovimentacaoForm({
   posicoes: OpcaoPosicao[];
   motivos: { id: string; nome: string }[];
   habilitarFotos: boolean;
+  locale?: string;
 }) {
   const [tipo, setTipo] = useState(tipoInicial);
+  const idioma = useLocale();
+  const locale = localeProp ?? idioma;
   const lados = ladosMovimentacao(tipo);
   const [passo, setPasso] = useState(itemInicial ? 1 : 0);
   const [item, setItem] = useState(itemInicial);
@@ -109,7 +117,9 @@ export function MovimentacaoForm({
   let erroQuantidade = "";
   if (item) {
     try {
-      q = validarQuantidade(quantidade, item.unidadeMedida);
+      const normal = lerNumeroEstrito(quantidade, locale, casasUnidade(item.unidadeMedida));
+      if (normal === null) throw new Error("Número inválido para o formato regional.");
+      q = validarQuantidade(normal, item.unidadeMedida);
     } catch (e) {
       erroQuantidade = e instanceof Error ? e.message : "Quantidade inválida.";
     }
@@ -152,7 +162,7 @@ export function MovimentacaoForm({
           dados: {
             tipo,
             itemId: item.id,
-            quantidade,
+            quantidade: lerNumeroEstrito(quantidade, locale, casasUnidade(item.unidadeMedida)) ?? quantidade,
             chaveIdempotencia: chave.current,
             posicaoOrigemId: lados.origem ? origem : null,
             posicaoDestinoId: lados.destino ? destino : null,
@@ -260,12 +270,7 @@ export function MovimentacaoForm({
       {passo === 2 && (
         <label className="grid gap-1">
           Quantidade ({item?.unidadeMedida})
-          <Input
-            inputMode={item?.unidadeMedida === "UN" ? "numeric" : "decimal"}
-            maxLength={40}
-            value={quantidade}
-            onChange={(e) => setQuantidade(e.target.value)}
-          />
+          <CampoNumero locale={locale} maxCasas={casasUnidade(item?.unidadeMedida ?? "UN")} value={quantidade} onChange={setQuantidade} />
         </label>
       )}
       {passo >= 2 && (

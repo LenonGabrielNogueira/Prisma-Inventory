@@ -1,0 +1,7 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { anonimizar } from "@/app/(app)/usuarios/actions";
+export function AnonimizarUsuarioDialog({usuarioId,nome}:{usuarioId:string;nome:string}){const [texto,setTexto]=useState("");const [aberto,setAberto]=useState(false);const router=useRouter();return <div className="flex flex-wrap gap-2"><a className="inline-flex min-h-11 items-center rounded-md border px-3 underline" href={`/api/privacidade/exportar?usuarioId=${encodeURIComponent(usuarioId)}`}>Exportar dados deste usuário</a><Button variant="outline" onClick={()=>setAberto(!aberto)}>Anonimizar usuário</Button>{aberto&&<form className="w-full rounded-lg border border-red-300 bg-red-50 p-4" onSubmit={async e=>{e.preventDefault();const r=await anonimizar({usuarioId,confirmacao:texto});if(r.ok){toast.success("Usuário anonimizado.");router.refresh()}else toast.error(r.erro)}}><p>Isso apaga os vínculos de unidade e a preferência, mantendo o livro-razão. Remover a conta também exige remover o membro no Clerk. Para confirmar {nome}, digite ANONIMIZAR.</p><input className="mt-3 h-11 w-full rounded border px-3" value={texto} onChange={e=>setTexto(e.target.value)}/><Button className="mt-3" disabled={texto!=="ANONIMIZAR"}>Confirmar anonimização</Button></form>}</div>}

@@ -11,7 +11,7 @@ export default getRequestConfig(async () => {
   const empresa = sessao.orgId
     ? await prisma.empresa.findUnique({
         where: { clerkOrgId: sessao.orgId },
-        select: { idiomaPadrao: true },
+        select: { id: true, idiomaPadrao: true },
       })
     : null;
   const preferencia = sessao.userId
@@ -20,6 +20,10 @@ export default getRequestConfig(async () => {
         select: { idioma: true, formatoRegional: true },
       })
     : null;
+  const usuario = sessao.userId && empresa ? await prisma.usuario.findUnique({ where: { clerkId_empresaId: { clerkId: sessao.userId, empresaId: empresa.id } }, select: { id: true, papel: true } }) : null;
+  const unidades = empresa ? await prisma.unidade.findMany({ where: { empresaId: empresa.id, ativa: true, ...(usuario?.papel === "ADMIN" ? {} : { usuariosVinculados: { some: { usuarioId: usuario?.id ?? "", empresaId: empresa.id } } }) }, select: { id: true, fusoHorario: true }, orderBy: [{ nome: "asc" }, { id: "asc" }] }) : [];
+  const selecionada = jar.get("inventario-unidade")?.value;
+  const fusoHorario = unidades.find(u => u.id === selecionada)?.fusoHorario ?? unidades[0]?.fusoHorario ?? "UTC";
   const resolvido = resolverIdioma({
     preferencia,
     cookie: jar.get("idioma")?.value,
@@ -31,6 +35,6 @@ export default getRequestConfig(async () => {
     messages: process.env.NODE_ENV === "development" && jar.get("pseudo-locale")?.value === "on"
       ? pseudoLocalizar(catalogos[resolvido.idioma])
       : catalogos[resolvido.idioma],
-    timeZone: "America/Sao_Paulo",
+    timeZone: fusoHorario,
   };
 });

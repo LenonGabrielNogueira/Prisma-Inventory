@@ -1,2 +1,8 @@
 {
+  "Titulo": "Privacy and data",
+  "Exportar": "Export my data (JSON)",
+  "Anonimizar": "Anonymize user",
+  "UsuarioRemovido": "Removed user",
+  "Cookies": "Session, language, and current unit cookies are essential to the application.",
+  "Clerk": "Account, name, and email data are held by Clerk; operational data is held in the deployment database."
 }

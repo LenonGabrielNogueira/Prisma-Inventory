@@ -14,6 +14,7 @@ import {
 import { prisma } from "@/server/db";
 import { exigirPapel } from "@/server/permissoes";
 import type { ContextoUnidade } from "@/types";
+import { rotuloUsuario } from "@/lib/usuario-rotulos";
 import { filtroUnidade } from "./localizacoes";
 import { validarFotosAvaria } from "./imagekit";
 
@@ -500,6 +501,6 @@ export async function opcoesHistorico(c: ContextoUnidade) {
       nome: i.nome + " · #" + i.codigoInterno,
     })),
     posicoes: posicoes.map((p) => ({ id: p.id, nome: p.codigo })),
-    usuarios: usuarios.map((u) => ({ id: u.id, nome: u.nome ?? u.clerkId })),
+    usuarios: usuarios.map((u) => ({ id: u.id, nome: rotuloUsuario(u) })),
   };
 }

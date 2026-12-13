@@ -22,7 +22,7 @@ export async function GET(
       obterEmpresa(c),
     ]);
     const pdf = await renderToBuffer(
-      RomaneioTransferenciaPdf({ transferencia, empresa: empresa.nome }),
+      RomaneioTransferenciaPdf({ transferencia, empresa: empresa.nome, locale:c.formatoRegional ?? c.idioma, timeZone:c.fusoHorario }),
     );
     return new Response(new Uint8Array(pdf), {
       headers: {

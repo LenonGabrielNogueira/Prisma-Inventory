@@ -79,6 +79,7 @@ export default async function NovaMovimentacao({
         posicoes={posicoes.map(({ id, codigo }) => ({ id, codigo }))}
         motivos={motivos.map(({ id, nome }) => ({ id, nome }))}
         habilitarFotos={!!configuracaoImageKit()}
+        locale={c.formatoRegional ?? c.idioma}
       />
     </>
   );

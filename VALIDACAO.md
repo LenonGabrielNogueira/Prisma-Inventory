@@ -149,3 +149,26 @@ Os testes cobrem os ciclos no horário de São Paulo, a retomada do dia 31, o sa
 - Migration regional aplicada em PostgreSQL temporário; `prisma migrate diff --exit-code` sem diferenças; seed repetido e reconciliação sem divergências.
 - `npm run typecheck` e `npm run build` passaram. `npm run test:postgres`: 172 testes em 44 arquivos passaram, incluindo os testes de resolução, paridade de catálogo e persistência de preferência.
 - Cobertura desta etapa: resolução/preferência de idioma, catálogo base, seletor e localização do Clerk. A extração de todos os textos das telas, enums, PDFs/CSV, a migração de todos os erros e o verificador de textos fixos ainda precisam ser concluídos antes de considerar o Marco A aprovado.
+
+## Fase 9 — Marco B (regionalização e privacidade)
+
+- `npm run typecheck` passou e `npm run build` gerou as rotas de configuração regional, privacidade e exportação de dados.
+- `npm run test:postgres`: 51 arquivos e 184 testes passaram em PostgreSQL temporário. As 12 migrations foram aplicadas; `prisma migrate diff --exit-code` não detectou diferenças. O seed foi executado duas vezes, confirmou a empresa pt-BR/BRL com unidades em São Paulo e a empresa en/USD com unidade em Nova York; a reconciliação de saldos terminou sem divergências.
+- A migration nova `202612130002_fase9_busca_sem_acentos` instala `unaccent` quando disponível e cria a função/índices. A busca trata lista vazia de resultados e mantém fallback sem extensão. Listas usam ICU quando disponível e `Intl.Collator` como fallback.
+- Cobertura funcional: moedas e confirmação regional; fuso IANA por unidade e resolução de horário de verão; leitura estrita de números e precisão por unidade de medida; busca sem acento; exportação/anônimização de dados e identificação de referências anonimizadas.
+
+### Formulários e telas atualizados
+
+- Item novo/edição: preço com `CampoMoeda` e catálogo traduzido de unidade de medida; item e detalhe exibem preço conforme moeda da empresa.
+- Movimentação nova, transferência nova/recebimento, contagem e item extra: quantidades com `CampoNumero` e precisão conforme a unidade de medida.
+- Unidades: criação/edição ADMIN com seletor de fuso pesquisável.
+- Configurações regionais: idioma padrão, moeda, aviso de não conversão, confirmação administrativa e banner pendente.
+- Preferências, usuários e privacidade: exportação dos próprios dados, exportação administrativa e anonimização com confirmação.
+- Busca, estoque, dashboard, movimentações, inventários/revisão, programações, transferências e avisos: datas, quantidades e valores usam contexto regional da empresa/usuário/unidade.
+- CSV, tabelas PDF, relatório/folha de inventário, romaneio de transferência, ficha e QR: moeda, números e datas usam locale e fuso aplicáveis.
+
+### Pontos fixos substituídos
+
+- A resolução de locale/fuso em `src/i18n/request.ts`, contexto em `src/server/contexto.ts` e ocorrências em `src/lib/recorrencia.ts` substituem conversões de apresentação fixadas em São Paulo/pt-BR. São Paulo continua como padrão para empresas/unidades legadas, preservando o comportamento existente.
+- Exportadores CSV/PDF, PDFs de inventário/transferência/ficha e telas de histórico/revisão passaram a receber locale, moeda e fuso do contexto. A execução do cron permanece em UTC e a ocorrência é calculada no horário local da unidade.
+- Aplicação não converte valores quando a moeda da empresa muda. Residência dos dados continua sendo decisão de implantação documentada no README; os textos jurídicos de privacidade/termos devem ser fornecidos pelo responsável pelo sistema.

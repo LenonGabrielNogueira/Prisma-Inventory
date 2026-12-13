@@ -60,8 +60,8 @@ export function RelatorioInventarioPdf({
   const escopo = [nomesEscopo[i.escopo], i.categoria?.nome ?? i.secao?.nome]
     .filter(Boolean)
     .join(" / ");
-  const data = i.criadoEm.toLocaleDateString("pt-BR", {
-    timeZone: "America/Sao_Paulo",
+  const data = i.criadoEm.toLocaleDateString(revisao.locale, {
+    timeZone: revisao.fusoHorario,
   });
   return (
     <Document title={`Relatório de divergências ${i.codigo}`} language="pt-BR">
@@ -87,23 +87,23 @@ export function RelatorioInventarioPdf({
         <View style={s.resumo} wrap={false}>
           <Text>
             Linhas: {m.total} | Acurácia:{" "}
-            {m.acuracia.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%
+            {m.acuracia.toLocaleString(revisao.locale, { maximumFractionDigits: 1 })}%
             | Com divergência: {m.comDivergencia} | Rodadas: {m.rodadas}
           </Text>
           <Text>
             Positivas: {quantidadeInventario(m.positivas)} |{" "}
-            {dinheiroInventario(m.valorPositivo)} Negativas:{" "}
+            {dinheiroInventario(m.valorPositivo, revisao.locale, revisao.moeda)} Negativas:{" "}
             {quantidadeInventario(m.negativas)} |{" "}
-            {dinheiroInventario(m.valorNegativo)}
+            {dinheiroInventario(m.valorNegativo, revisao.locale, revisao.moeda)}
           </Text>
         </View>
         {linhas.map((l) => {
           const dt = [
             `${l.item.nome} (#${l.item.codigoInterno})\n${l.posicao?.codigo ?? "Sem posição"} · ${l.item.unidadeMedida}${l.movimentadoDepois ? "\nMovimentado após a contagem" : ""}`,
-            quantidadeInventario(l.esperado),
-            quantidadeInventario(l.contado),
-            quantidadeInventario(l.divergencia),
-            dinheiroInventario(l.valor),
+            quantidadeInventario(l.esperado, revisao.locale, 3),
+            quantidadeInventario(l.contado, revisao.locale, 3),
+            quantidadeInventario(l.divergencia, revisao.locale, 3),
+            dinheiroInventario(l.valor, revisao.locale, revisao.moeda),
             [
               l.status === "DISPENSADA"
                 ? "Dispensada"

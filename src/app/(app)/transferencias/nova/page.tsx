@@ -37,6 +37,7 @@ export default async function NovaTransferencia() {
           origem={{ id: origem.id, nome: origem.nome }}
           destinos={destinos.map(({ id, nome }) => ({ id, nome }))}
           posicoes={posicoes.map(({ id, codigo }) => ({ id, codigo }))}
+          locale={c.formatoRegional ?? c.idioma}
         />
       ) : (
         <EstadoVazio texto="Cadastre outra unidade ativa para enviar uma transferência." />

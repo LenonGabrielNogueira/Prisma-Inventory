@@ -11,6 +11,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmacaoTransferencia } from "./confirmacao-transferencia";
+import { useLocale } from "next-intl";
+import { lerNumeroEstrito, formatarNumero } from "@/lib/i18n/numero";
+import { casasUnidade } from "@/lib/i18n/unidades-medida";
+import { CampoNumero } from "@/components/comum/campo-numero";
 
 type Linha = {
   id: string;
@@ -24,17 +28,21 @@ export function ReceberForm({
   linhas,
   unidadeId,
   posicoes,
+  locale: localeProp,
 }: {
   id: string;
   linhas: Linha[];
   unidadeId: string;
   posicoes: OpcaoPosicao[];
+  locale?: string;
 }) {
   const router = useRouter();
+  const idioma = useLocale();
+  const locale = localeProp ?? idioma;
   const [itens, setItens] = useState(() =>
     linhas.map((l) => ({
       id: l.id,
-      quantidadeRecebida: l.enviada.replace(".", ","),
+      quantidadeRecebida: formatarNumero(l.enviada, locale),
       posicaoDestinoId: null as string | null,
     })),
   );
@@ -42,7 +50,7 @@ export function ReceberForm({
   const [pendente, iniciar] = useTransition();
   const divergencia = itens.some(
     (l, i) =>
-      Number(l.quantidadeRecebida.replace(",", ".")) !==
+      Number(lerNumeroEstrito(l.quantidadeRecebida, locale, casasUnidade(linhas[i].medida)) ?? NaN) !==
       Number(linhas[i].enviada),
   );
   function editar(id: string, dados: Partial<(typeof itens)[number]>) {
@@ -53,7 +61,9 @@ export function ReceberForm({
   function confirmar() {
     iniciar(async () => {
       try {
-        const r = await receber({ id, itens });
+        const normalizados = itens.map((l,i)=>({...l,quantidadeRecebida:lerNumeroEstrito(l.quantidadeRecebida,locale,casasUnidade(linhas[i].medida)) ?? l.quantidadeRecebida}));
+        if(normalizados.some((l,i)=>lerNumeroEstrito(l.quantidadeRecebida,locale,casasUnidade(linhas[i].medida))===null)){toast.error("Informe quantidades no formato regional correto.");return;}
+        const r = await receber({ id, itens:normalizados });
         if (!r.ok) {
           toast.error(r.erro);
           return;
@@ -86,15 +96,14 @@ export function ReceberForm({
           </p>
           <label className="grid gap-1">
             Quantidade recebida
-            <Input
+            <CampoNumero
+              name={`recebida-${l.id}`}
+              maxCasas={casasUnidade(l.medida)}
+              locale={locale}
               className="min-h-11"
               required
-              maxLength={40}
-              inputMode="decimal"
               value={itens[i].quantidadeRecebida}
-              onChange={(e) =>
-                editar(l.id, { quantidadeRecebida: e.target.value })
-              }
+              onChange={(quantidadeRecebida) => editar(l.id, { quantidadeRecebida })}
             />
           </label>
           <SeletorPosicao

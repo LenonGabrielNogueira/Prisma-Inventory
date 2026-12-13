@@ -53,7 +53,7 @@ export default async function Movimentacoes({
         </div>
       </div>
       <FiltrosMovimentacao parametros={p} {...opcoes} />
-      <HistoricoTabela movimentos={historico.movimentacoes} />
+      <HistoricoTabela movimentos={historico.movimentacoes} locale={c.formatoRegional ?? c.idioma} fuso={u.fusoHorario} />
       <Paginacao
         pagina={filtro.pagina}
         total={historico.total}

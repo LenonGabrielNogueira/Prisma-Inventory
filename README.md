@@ -353,3 +353,7 @@ English inventory glossary: estoque = **stock**; saldo = **balance**; movimentaÃ
 
 Data residency depends on the Neon and Vercel regions selected for deployment; it is not set by the interface language.
 >>>>>>> 2313648 (wip: phase 9 i18n foundations (language selection, error codes, catalogs))
+
+## Fase 9 — Marco B
+
+Empresas têm moeda e idioma padrão; unidades têm fuso IANA. Alterar moeda muda apenas a apresentação e nunca converte valores armazenados. Quantidades obedecem à precisão do catálogo de unidades de medida. Para implantar, escolha explicitamente a região do banco Neon e a região de execução da Vercel conforme os requisitos de residência de dados; a aplicação não escolhe nem migra essas regiões.

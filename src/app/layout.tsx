@@ -58,6 +58,7 @@ export default async function RootLayout({
         <body>
           <NextIntlClientProvider messages={messages}>
             {children}
+            <footer className="border-t px-4 py-4 text-center text-sm text-slate-500"><a className="underline" href="/privacidade">Privacidade</a>{process.env.NEXT_PUBLIC_URL_TERMOS&&<> · <a className="underline" href={process.env.NEXT_PUBLIC_URL_TERMOS}>Termos</a></>}</footer>
             {sugestao && <AvisoIdioma idioma={sugestao} />}
             <Toaster richColors closeButton position="top-right" />
           </NextIntlClientProvider>

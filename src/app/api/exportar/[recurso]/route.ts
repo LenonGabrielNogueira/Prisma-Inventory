@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AppError, NaoEncontrado } from "@/lib/erros";
 import type { ParametrosLista } from "@/lib/validacao/filtros-listas";
 import { getContexto } from "@/server/contexto";
+import { rotuloUsuario } from "@/lib/usuario-rotulos";
 import { prisma } from "@/server/db";
 import {
   dadosExportacao,
@@ -55,7 +56,7 @@ export async function GET(
       "Cache-Control": "private, no-store",
     };
     if (formato.data === "csv")
-      return new Response(gerarCsv(dados.colunas, dados.linhas), {
+      return new Response(gerarCsv(dados.colunas, dados.linhas, contexto.formatoRegional ?? contexto.idioma ?? "pt-BR", contexto.fusoHorario ?? "UTC"), {
         headers: { ...headers, "Content-Type": "text/csv; charset=utf-8" },
       });
     const [empresa, usuario, filial] = await Promise.all([
@@ -84,9 +85,11 @@ export async function GET(
         ...dados,
         empresa: empresa.nome,
         unidade: filial?.nome ?? "Todas as unidades",
-        usuario: usuario.nome ?? usuario.clerkId,
+        usuario: rotuloUsuario(usuario),
         filtros: dados.filtros ?? "Sem filtros",
         data: new Date(),
+        locale: contexto.formatoRegional ?? contexto.idioma,
+        timeZone: contexto.fusoHorario,
       }),
     );
     return new Response(new Uint8Array(pdf), {

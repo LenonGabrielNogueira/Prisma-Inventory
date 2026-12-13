@@ -6,6 +6,8 @@ import { getContexto } from "@/server/contexto";
 import { listarUnidades } from "@/server/services/unidades";
 import { getUnidadeAtual } from "@/server/unidade-atual";
 import { NaoEncontrado } from "@/lib/erros";
+import { prisma } from "@/server/db";
+import { BannerConfigRegional } from "@/components/regional/banner-config-regional";
 export const dynamic = "force-dynamic";
 export default async function AppLayout({
   children,
@@ -16,6 +18,7 @@ export default async function AppLayout({
   if (!orgId) redirect("/selecionar-empresa");
   const c = await getContexto();
   const unidades = (await listarUnidades(c)).filter((u) => u.ativa);
+  const regionalPendente = c.papel === "ADMIN" && !!(await prisma.empresa.findFirst({where:{id:c.empresaId,configuracaoRegionalConfirmadaEm:null},select:{id:true}}));
   let atual: string | undefined;
   try {
     atual = (await getUnidadeAtual(c))?.unidadeId;
@@ -33,13 +36,14 @@ export default async function AppLayout({
     );
   return (
     <>
-      <Sidebar />
+      <Sidebar papel={c.papel} />
       <div className="lg:ml-60">
         <Header seletorUnidade={{ unidades, atual }} papel={c.papel} />
         <main
           id="conteudo"
           className="mx-auto max-w-7xl px-4 pb-12 pt-7 sm:px-8 max-lg:[overflow-wrap:anywhere]"
         >
+          {regionalPendente && <div className="mb-5"><BannerConfigRegional /></div>}
           {children}
         </main>
       </div>

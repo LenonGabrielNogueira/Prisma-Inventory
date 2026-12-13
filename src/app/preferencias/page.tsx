@@ -5,6 +5,7 @@ import { prisma } from "@/server/db";
 import { resolverIdioma } from "@/lib/i18n/resolver-idioma";
 import { headers } from "next/headers";
 import type { FormatoRegional, Idioma } from "@/lib/i18n/config";
+import Link from "next/link";
 
 export default async function PaginaPreferencias() {
   const [sessao, cabecalhos, t] = await Promise.all([auth(), headers(), getTranslations("preferencias")]);
@@ -23,6 +24,7 @@ export default async function PaginaPreferencias() {
         idiomaInicial={resolvido.idioma as Idioma}
         formatoInicial={(preferencia?.formatoRegional ?? resolvido.formatoRegional) as FormatoRegional}
       />
+      <div className="mt-8 rounded-lg border p-4"><h2 className="font-semibold">Seus dados</h2><p className="my-2 text-sm text-slate-600">Baixe uma cópia das suas preferências, vínculos de unidade e ações registradas.</p><a className="inline-flex min-h-11 items-center underline" href="/api/privacidade/exportar">Exportar meus dados (JSON)</a><p className="mt-2 text-sm"><Link className="underline" href="/privacidade">Leia como seus dados são usados</Link></p></div>
     </main>
   );
 }

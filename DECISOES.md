@@ -105,3 +105,9 @@
 - Os cookies de sessão do Clerk, idioma e unidade atual são essenciais para
   autenticação, preferência de idioma e operação da unidade selecionada.
 
+
+- Marco B documenta cookies de sess�o do Clerk, idioma e unidade atual como essenciais para autentica��o e funcionamento. A prefer�ncia regional fica associada � conta; os dados operacionais e o livro-raz�o permanecem no PostgreSQL da implanta��o.
+- A regi�o de resid�ncia depende das regi�es escolhidas para Neon e Vercel no provisionamento. A aplica��o n�o faz migra��o ou sele��o autom�tica de regi�o.
+- Hor�rios civis inexistentes durante o avan�o do rel�gio s�o deslocados para o primeiro hor�rio v�lido seguinte; hor�rios repetidos usam a primeira ocorr�ncia. O identificador de fuso acompanha a unidade.
+- A busca sem acento usa a extensão `unaccent` quando disponível; sem ela, mantém o filtro case-insensitive existente. A ordenação consulta a collation ICU `und-x-icu` quando está instalada. Sem essa collation, listas paginadas pequenas e a busca global ordenam os resultados apresentados com `Intl.Collator`.
+- Exporta��es de privacidade incluem no m�ximo 5.000 a��es do pr�prio usu�rio, sem nome, e-mail ou conte�do de auditoria potencialmente referente a terceiros. Remo��o de um membro do Clerk � um passo administrativo separado da anonimiza��o local.

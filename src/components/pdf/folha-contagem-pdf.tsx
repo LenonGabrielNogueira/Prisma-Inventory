@@ -53,7 +53,7 @@ const colunas = [
   ["Contagem", 18],
 ] as const;
 
-export function FolhaContagemPdf({ folha }: { folha: Folha }) {
+export function FolhaContagemPdf({ folha, locale = "pt-BR", fusoHorario = "UTC" }: { folha: Folha; locale?: string; fusoHorario?: string }) {
   const { inventario: i, linhas } = folha;
   const grupos = new Map<string, typeof linhas>();
   for (const linha of linhas) {
@@ -64,8 +64,8 @@ export function FolhaContagemPdf({ folha }: { folha: Folha }) {
   const escopo = [nomesEscopo[i.escopo], i.categoria?.nome ?? i.secao?.nome]
     .filter(Boolean)
     .join(" / ");
-  const data = i.criadoEm.toLocaleDateString("pt-BR", {
-    timeZone: "America/Sao_Paulo",
+  const data = i.criadoEm.toLocaleDateString(locale, {
+    timeZone: fusoHorario,
   });
   return (
     <Document title={`Folha de contagem ${i.codigo}`} language="pt-BR">

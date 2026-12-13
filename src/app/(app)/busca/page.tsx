@@ -1,7 +1,7 @@
 import { getContexto } from "@/server/contexto";
 import { BuscaGlobal } from "@/components/busca/busca-global";
 export default async function Busca() {
-  await getContexto();
+  const c = await getContexto();
   return (
     <>
       <div className="titulo">
@@ -13,7 +13,7 @@ export default async function Busca() {
           </p>
         </div>
       </div>
-      <BuscaGlobal />
+      <BuscaGlobal locale={c.formatoRegional ?? c.idioma} />
     </>
   );
 }

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { nomesTipoLocalizacao } from "@/lib/localizacoes";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -9,7 +9,9 @@ import type {
   ResultadoBusca,
   ResultadoBuscaLocalizacao,
 } from "@/server/services/busca";
-export function BuscaGlobal() {
+import { formatarNumero } from "@/lib/i18n/numero";
+import { casasUnidade } from "@/lib/i18n/unidades-medida";
+export function BuscaGlobal({locale="pt-BR"}:{locale?:string}) {
   const [q, setQ] = useState("");
   const [itens, setItens] = useState<ResultadoBusca[]>([]);
   const [localizacoes, setLocalizacoes] = useState<ResultadoBuscaLocalizacao[]>(
@@ -53,25 +55,25 @@ export function BuscaGlobal() {
     <div className="max-w-3xl">
       <label className="relative block">
         <Search className="absolute left-4 top-4 text-slate-400" size={21} />
-        <span className="sr-only">Pesquisar itens e localizações</span>
+        <span className="sr-only">Pesquisar itens e localizaÃ§Ãµes</span>
         <Input
           autoFocus
           className="min-h-14 pl-12"
           value={q}
           maxLength={100}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Nome, código interno, barras ou localização"
+          placeholder="Nome, cÃ³digo interno, barras ou localizaÃ§Ã£o"
         />
       </label>
       <div className="mt-5 space-y-6" aria-live="polite" aria-busy={carregando}>
         {carregando ? (
-          <p className="p-6 text-slate-500">Pesquisando…</p>
+          <p className="p-6 text-slate-500">Pesquisandoâ€¦</p>
         ) : erro ? (
           <p role="alert" className="rounded-xl bg-red-50 p-5 text-red-700">
             {erro}
           </p>
         ) : !q.trim() ? (
-          <EstadoVazio texto="Pesquise itens da empresa e localizações da unidade atual." />
+          <EstadoVazio texto="Pesquise itens da empresa e localizaÃ§Ãµes da unidade atual." />
         ) : !itens.length && !localizacoes.length ? (
           <EstadoVazio texto="Nenhum resultado para essa pesquisa." />
         ) : (
@@ -95,12 +97,12 @@ export function BuscaGlobal() {
                       <span className="text-xs text-emerald-800">
                         {i.saldo === undefined
                           ? i.unidadeMedida
-                          : `Saldo: ${i.saldo.replace(".", ",")} ${i.unidadeMedida}`}{" "}
+                          : `Saldo: ${formatarNumero(i.saldo,locale,casasUnidade(i.unidadeMedida))} ${i.unidadeMedida}`}{" "}
                         {i.saldoOutrasUnidades !== undefined &&
-                          ` · Outras unidades: ${i.saldoOutrasUnidades.replace(".", ",")} ${i.unidadeMedida}`}
+                          ` Â· Outras unidades: ${formatarNumero(i.saldoOutrasUnidades,locale,casasUnidade(i.unidadeMedida))} ${i.unidadeMedida}`}
                         {i.emTransito !== undefined &&
-                          ` · Em trânsito: ${i.emTransito.replace(".", ",")} ${i.unidadeMedida}`}
-                        →
+                          ` Â· Em trÃ¢nsito: ${formatarNumero(i.emTransito,locale,casasUnidade(i.unidadeMedida))} ${i.unidadeMedida}`}
+                        â†’
                       </span>
                     </Link>
                   ))}
@@ -109,11 +111,11 @@ export function BuscaGlobal() {
             </section>
             <section>
               <h2 className="mb-3 text-lg font-bold">
-                Localizações ({localizacoes.length})
+                LocalizaÃ§Ãµes ({localizacoes.length})
               </h2>
               {!localizacoes.length ? (
                 <p className="text-sm text-slate-500">
-                  Nenhuma localização encontrada na unidade atual.
+                  Nenhuma localizaÃ§Ã£o encontrada na unidade atual.
                 </p>
               ) : (
                 <div className="lista">
@@ -127,7 +129,7 @@ export function BuscaGlobal() {
                           {nomesTipoLocalizacao[l.tipo]}
                         </p>
                       </div>
-                      <span>→</span>
+                      <span>â†’</span>
                     </Link>
                   ))}
                 </div>
@@ -139,3 +141,4 @@ export function BuscaGlobal() {
     </div>
   );
 }
+

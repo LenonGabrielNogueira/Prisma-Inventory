@@ -53,6 +53,7 @@ export default async function Contar({
         unidadeId={c.unidadeId}
         posicoes={posicoes}
         exigePosicao={inventario.escopo === "SECAO"}
+        locale={c.formatoRegional ?? c.idioma}
       />
     </>
   );

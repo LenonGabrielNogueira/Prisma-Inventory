@@ -18,7 +18,7 @@ import { obterRevisaoInventario } from "./inventario-relatorio";
 export async function gerarFolhaContagem(c: ContextoUnidade, id: string) {
   exigirPapel(c, ["ADMIN", "GERENTE", "ESTOQUISTA"]);
   const folha = await dadosFolhaContagem(c, id);
-  return renderToBuffer(<FolhaContagemPdf folha={folha} />);
+  return renderToBuffer(<FolhaContagemPdf folha={folha} locale={c.formatoRegional ?? c.idioma ?? "pt-BR"} fusoHorario={c.fusoHorario ?? "UTC"} />);
 }
 
 export async function gerarRelatorioInventario(c: ContextoUnidade, id: string) {

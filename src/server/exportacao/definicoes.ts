@@ -30,6 +30,7 @@ import { listarTransferencias } from "@/server/services/transferencias";
 import { listarUnidades } from "@/server/services/unidades";
 import type { Contexto, ContextoUnidade } from "@/types";
 import { formatarCelula, type Celula } from "./csv";
+import { rotuloUsuario } from "@/lib/usuario-rotulos";
 
 type Consulta = {
   contexto: Contexto;
@@ -183,7 +184,7 @@ export const definicoesExportacao = {
             origem ? (m.posicaoOrigem?.codigo ?? "Sem posição") : null,
             destino ? (m.posicaoDestino?.codigo ?? "Sem posição") : null,
             saldo,
-            m.usuario.nome ?? m.usuario.clerkId,
+            rotuloUsuario(m.usuario),
             m.motivoQuebra?.nome,
             m.inventario?.codigo,
           ];

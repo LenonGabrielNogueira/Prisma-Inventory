@@ -7,6 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DialogoInventario } from "./dialogo-inventario";
 import type { carregarContagem } from "@/server/services/inventario-contagem";
+import { useLocale } from "next-intl";
+import { lerNumeroEstrito } from "@/lib/i18n/numero";
+import { casasUnidade } from "@/lib/i18n/unidades-medida";
+import { CampoNumero } from "@/components/comum/campo-numero";
 
 export type LinhaContagem = Awaited<
   ReturnType<typeof carregarContagem>
@@ -14,20 +18,26 @@ export type LinhaContagem = Awaited<
 export function CampoQuantidade({
   unidade,
   inicial,
+  locale: localeProp,
 }: {
   unidade?: string;
   inicial?: string | null;
+  locale?: string;
 }) {
+  const idioma = useLocale();
+  const locale = localeProp ?? idioma;
+  const decimal = new Intl.NumberFormat(locale).formatToParts(1.1).find(p=>p.type==="decimal")?.value ?? ".";
   return (
     <label className="block font-semibold">
       Quantidade{unidade ? " (" + unidade + ")" : ""}
-      <Input
+      <CampoNumero
         name="quantidade"
-        inputMode={unidade === "UN" ? "numeric" : "decimal"}
+        maxCasas={casasUnidade(unidade ?? "UN")}
         className="mt-1 min-h-14 text-2xl"
         required
-        maxLength={40}
-        defaultValue={inicial?.replace(".", ",")}
+        value={inicial ? new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(Number(inicial)) : ""}
+        onChange={()=>{}}
+        locale={locale}
         autoComplete="off"
       />
     </label>
@@ -39,14 +49,18 @@ export function ContagemDialog({
   rodada,
   linha,
   fechar,
+  locale: localeProp,
 }: {
   id: string;
   rodada: number;
   linha: LinhaContagem;
   fechar: () => void;
+  locale?: string;
 }) {
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState("");
+  const idioma = useLocale();
+  const locale = localeProp ?? idioma;
   return (
     <DialogoInventario
       titulo="Registrar contagem"
@@ -62,7 +76,9 @@ export function ContagemDialog({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          const quantidade = new FormData(e.currentTarget).get("quantidade");
+          const texto = new FormData(e.currentTarget).get("quantidade");
+          const quantidade = typeof texto === "string" ? lerNumeroEstrito(texto,locale,casasUnidade(linha.item.unidadeMedida)) : null;
+          if (quantidade === null) { setErro("Informe uma quantidade no formato regional correto."); return; }
           setErro("");
           iniciar(async () => {
             const r = await salvarContagem({
@@ -83,6 +99,7 @@ export function ContagemDialog({
         <CampoQuantidade
           unidade={linha.item.unidadeMedida}
           inicial={linha.quantidadeMinha}
+          locale={locale}
         />
         {erro && (
           <p role="alert" className="text-red-700">

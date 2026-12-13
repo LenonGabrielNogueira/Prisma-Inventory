@@ -1,8 +1,8 @@
 import type { Papel } from "@prisma/client";
 import {
-  ArrowLeftRight, Boxes, Building2, ClipboardList, CalendarClock,
+  ArrowLeftRight, Boxes, Building2, ClipboardList, CalendarClock, ShieldCheck,
   LayoutDashboard, MapPin, Package, QrCode, ScanLine, Search, Settings,
-  Store, Tags, Settings2, type LucideIcon,
+  Store, Tags, Settings2, Users, type LucideIcon,
 } from "lucide-react";
 
 export const gruposNavegacao = [
@@ -35,4 +35,7 @@ export const navegacao: readonly ItemNavegacao[] = [
   { href: "/programacoes", nome: "Programacoes", icone: CalendarClock, grupo: "Operacao" },
   { href: "/busca", nome: "Busca", icone: Search, apenasMobile: true },
   { href: "/preferencias", nome: "Preferencias", icone: Settings2, grupo: "Configuracoes" },
+  { href: "/configuracoes/regional", nome: "Regional", icone: Settings, grupo: "Configuracoes", papeis: ["ADMIN"] },
+  { href: "/privacidade", nome: "Privacidade", icone: ShieldCheck, grupo: "Configuracoes" },
+  { href: "/usuarios", nome: "Usuarios", icone: Users, grupo: "Configuracoes", papeis: ["ADMIN"] },
 ];

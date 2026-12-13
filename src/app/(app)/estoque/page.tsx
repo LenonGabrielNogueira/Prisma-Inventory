@@ -63,7 +63,7 @@ export default async function Estoque({
           Aplicar
         </Button>
       </form>
-      <SaldoTabela itens={itens} />
+      <SaldoTabela itens={itens} locale={c.formatoRegional ?? c.idioma} />
     </>
   );
 }

@@ -1,33 +1,20 @@
 export type Celula =
   string | number | Date | { toFixed(): string } | null | undefined;
 
-const dataHora = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
-export function formatarCelula(valor: Celula): string {
+export function formatarCelula(valor: Celula, locale = "pt-BR", timeZone = "UTC"): string {
   if (valor == null) return "";
   if (typeof valor === "string") return valor;
-  if (valor instanceof Date) return dataHora.format(valor).replace(",", "");
-  return (typeof valor === "number" ? String(valor) : valor.toFixed()).replace(
-    ".",
-    ",",
-  );
+  if (valor instanceof Date) return new Intl.DateTimeFormat(locale, { timeZone, dateStyle:"short", timeStyle:"short" }).format(valor).replace(",", "");
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(typeof valor === "number" ? valor : Number(valor.toFixed()));
 }
 
-function campoCsv(valor: Celula) {
-  const texto = formatarCelula(valor);
+function campoCsv(valor: Celula, locale: string, timeZone: string, separador: string) {
+  const texto = formatarCelula(valor, locale, timeZone);
   const seguro =
     typeof valor === "string" && /^[=+\-@\t\r]/.test(texto)
       ? "'" + texto
       : texto;
-  return /[;"\r\n]/.test(seguro)
+  return new RegExp(`[${separador === "," ? "," : ";"}"\\r\\n]`).test(seguro)
     ? '"' + seguro.replaceAll('"', '""') + '"'
     : seguro;
 }
@@ -35,11 +22,14 @@ function campoCsv(valor: Celula) {
 export function gerarCsv(
   colunas: readonly string[],
   linhas: readonly (readonly Celula[])[],
+  locale = "pt-BR",
+  timeZone = "UTC",
 ) {
+  const separador = locale.toLowerCase().startsWith("en") ? "," : ";";
   return (
     "\uFEFF" +
     [colunas, ...linhas]
-      .map((linha) => linha.map(campoCsv).join(";"))
+      .map((linha) => linha.map((valor) => campoCsv(valor, locale, timeZone, separador)).join(separador))
       .join("\r\n") +
     "\r\n"
   );

@@ -79,7 +79,7 @@ export default async function DetalheItem({
                   Saldo total · {estoque[0].total.toFixed().replace(".", ",")}{" "}
                   {item.unidadeMedida}
                 </h2>
-                <SaldoPorPosicao item={estoque[0]} />
+                <SaldoPorPosicao item={estoque[0]} locale={c.formatoRegional ?? c.idioma} />
               </div>
               <AtalhosMovimentacao papel={unidade.papel} itemId={item.id} />
               <EstoqueOutrasUnidades
@@ -88,7 +88,7 @@ export default async function DetalheItem({
                 medida={item.unidadeMedida}
               />
               <h2 className="text-lg font-bold">Movimentações recentes</h2>
-              <HistoricoTabela movimentos={estoque[1].movimentacoes} />
+              <HistoricoTabela movimentos={estoque[1].movimentacoes} locale={c.formatoRegional ?? c.idioma} fuso={unidade?.fusoHorario ?? c.fusoHorario} />
               <Link
                 className="inline-flex min-h-11 items-center text-emerald-800 underline"
                 href={`/movimentacoes?itemId=${item.id}`}
@@ -118,9 +118,9 @@ export default async function DetalheItem({
               "Valor unitário",
               item.valorUnitario === null
                 ? "Não informado"
-                : Number(item.valorUnitario).toLocaleString("pt-BR", {
+                : Number(item.valorUnitario).toLocaleString(c.formatoRegional ?? c.idioma ?? "pt-BR", {
                     style: "currency",
-                    currency: "BRL",
+                    currency: c.moeda ?? "BRL",
                   }),
             ],
             ["Situação", item.ativo ? "Ativo" : "Inativo"],
@@ -142,7 +142,7 @@ export default async function DetalheItem({
               <dd>
                 {contagem ? (
                   <>
-                    {formatarDataProgramacao(contagem.confirmadaEm)} ·
+                    {formatarDataProgramacao(contagem.confirmadaEm,false,unidade?.fusoHorario ?? c.fusoHorario,c.formatoRegional ?? c.idioma)} ·
                     Divergência {quantidadeInventario(contagem.divergencia)}
                   </>
                 ) : (

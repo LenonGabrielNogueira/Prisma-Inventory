@@ -6,7 +6,9 @@ import type { listarTransferencias } from "@/server/services/transferencias";
 
 export function TransferenciaTabela({
   transferencias,
-}: Pick<Awaited<ReturnType<typeof listarTransferencias>>, "transferencias">) {
+  fuso="UTC",
+  locale="pt-BR",
+}: Pick<Awaited<ReturnType<typeof listarTransferencias>>, "transferencias"> & {fuso?:string;locale?:string}) {
   if (!transferencias.length)
     return <EstadoVazio texto="Nenhuma transferência encontrada." />;
   return (
@@ -42,7 +44,7 @@ export function TransferenciaTabela({
               <td className="p-3">{t.unidadeOrigem.nome}</td>
               <td className="p-3">{t.unidadeDestino.nome}</td>
               <td className="p-3">{nomesStatusTransferencia[t.status]}</td>
-              <td className="p-3">{formatarDataProgramacao(t.enviadoEm)}</td>
+              <td className="p-3">{formatarDataProgramacao(t.enviadoEm,false,fuso,locale)}</td>
               <td className="p-3">{t._count.itens}</td>
             </tr>
           ))}

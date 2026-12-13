@@ -10,7 +10,7 @@ export default async function NovoItem() {
       <div className="titulo">
         <h1>Novo item</h1>
       </div>
-      <ItemForm categorias={await listarCategorias(c)} />
+      <ItemForm categorias={await listarCategorias(c)} moeda={c.moeda} locale={c.formatoRegional ?? c.idioma} />
     </>
   );
 }

@@ -1,2 +1,12 @@
 {
+  "Titulo": "Regional settings",
+  "Idioma": "Company default language",
+  "Moeda": "Currency",
+  "AvisoConversao": "Existing values will not be converted.",
+  "ConfirmarTroca": "Type {frase} to confirm.",
+  "Banner": "Review language, currency, and time zone.",
+  "Confirmar": "Confirm",
+  "Fuso": "Unit time zone",
+  "SugestaoFuso": "Use browser time zone"
 }
+

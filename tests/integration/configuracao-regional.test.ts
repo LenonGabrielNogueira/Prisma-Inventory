@@ -1,0 +1,9 @@
+﻿import { afterAll,beforeAll,describe,expect,it } from "vitest";
+import { criarContexto,limpar,temBanco } from "./apoio";
+import type { Contexto } from "@/types";
+import { prisma } from "@/server/db";
+import { confirmarConfiguracaoRegional,salvarConfiguracaoRegional } from "@/server/services/configuracao-regional";
+import { salvarUnidade } from "@/server/services/unidades";
+describe.skipIf(!temBanco)("configuraÃ§Ã£o regional",()=>{let c:Contexto;beforeAll(async()=>{c=await criarContexto()});afterAll(async()=>{if(c)await limpar(c)});it("protege o papel, exige confirmaÃ§Ã£o de troca com preÃ§os e audita",async()=>{const item=await prisma.item.create({data:{empresaId:c.empresaId,codigoInterno:"900001",nome:"PreÃ§o",valorUnitario:"12.50"}});await expect(salvarConfiguracaoRegional({...c,papel:"GERENTE"},{idiomaPadrao:"en",moeda:"USD"})).rejects.toThrow();await expect(salvarConfiguracaoRegional(c,{idiomaPadrao:"en",moeda:"USD"})).rejects.toThrow("confirmação indicada");await salvarConfiguracaoRegional(c,{idiomaPadrao:"en",moeda:"USD",confirmarMoeda:"ALTERAR MOEDA"});expect(await prisma.eventoAuditoria.count({where:{empresaId:c.empresaId,acao:"CONFIGURACAO_REGIONAL"}})).toBe(1);expect((await prisma.item.findUniqueOrThrow({where:{id:item.id}})).valorUnitario?.toString()).toBe("12.5")});it("valida fuso da unidade e confirma o banner",async()=>{const u=await salvarUnidade(c,{nome:"Unidade fuso",ativa:true,fusoHorario:"America/New_York"});if(!u)throw new Error("Unidade não criada");expect((await prisma.unidade.findUniqueOrThrow({where:{id:u.id}})).fusoHorario).toBe("America/New_York");await expect(salvarUnidade({...c,papel:"GERENTE"},{nome:"InvÃ¡lida",ativa:true,fusoHorario:"Europe/Berlin"})).rejects.toThrow();await confirmarConfiguracaoRegional(c);expect((await prisma.empresa.findUniqueOrThrow({where:{id:c.empresaId}})).configuracaoRegionalConfirmadaEm).toBeInstanceOf(Date)});});
+
+

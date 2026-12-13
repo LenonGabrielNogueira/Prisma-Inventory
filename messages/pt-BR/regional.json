@@ -1,2 +1,12 @@
 {
+  "Titulo": "Configuração regional",
+  "Idioma": "Idioma padrão da empresa",
+  "Moeda": "Moeda",
+  "AvisoConversao": "Os valores cadastrados não serão convertidos.",
+  "ConfirmarTroca": "Digite {frase} para confirmar.",
+  "Banner": "Confira idioma, moeda e fuso.",
+  "Confirmar": "Confirmar",
+  "Fuso": "Fuso horário da unidade",
+  "SugestaoFuso": "Usar fuso do navegador"
 }
+

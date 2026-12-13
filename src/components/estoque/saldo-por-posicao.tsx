@@ -1,10 +1,14 @@
 import Link from "next/link";
 import type { saldosDoItem } from "@/server/services/saldos";
+import { formatarNumero } from "@/lib/i18n/numero";
+import { casasUnidade } from "@/lib/i18n/unidades-medida";
 
 export function SaldoPorPosicao({
   item,
+  locale="pt-BR",
 }: {
   item: Awaited<ReturnType<typeof saldosDoItem>>;
+  locale?: string;
 }) {
   return (
     <ul className="divide-y">
@@ -24,7 +28,7 @@ export function SaldoPorPosicao({
             <span>Sem posição</span>
           )}
           <span className="tabular-nums">
-            {saldo.quantidade.toFixed().replace(".", ",")} {item.unidadeMedida}
+            {formatarNumero(saldo.quantidade.toString(),locale,casasUnidade(item.unidadeMedida))} {item.unidadeMedida}
           </span>
         </li>
       ))}

@@ -9,24 +9,28 @@ import { ResolverLinhaDialog } from "./resolver-linha-dialog";
 
 export function MetricasInventario({
   metricas: m,
+  locale="pt-BR",
+  moeda="BRL",
 }: {
   metricas: RevisaoInventario["metricas"];
+  locale?: string;
+  moeda?: string;
 }) {
   const indicadores = [
     ["Total de linhas", m.total],
     [
       "Acurácia",
-      m.acuracia.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%",
+      m.acuracia.toLocaleString(locale, { maximumFractionDigits: 1 }) + "%",
     ],
     ["Linhas com divergência", m.comDivergencia],
     ["Rodadas", m.rodadas],
     [
       "Divergências positivas",
-      `${quantidadeInventario(m.positivas)} · ${dinheiroInventario(m.valorPositivo)}`,
+      `${quantidadeInventario(m.positivas, locale)} · ${dinheiroInventario(m.valorPositivo, locale, moeda)}`,
     ],
     [
       "Divergências negativas",
-      `${quantidadeInventario(m.negativas)} · ${dinheiroInventario(m.valorNegativo)}`,
+      `${quantidadeInventario(m.negativas, locale)} · ${dinheiroInventario(m.valorNegativo, locale, moeda)}`,
     ],
   ];
   return (
@@ -92,8 +96,8 @@ export function RevisaoTabela({ revisao }: { revisao: RevisaoInventario }) {
                         Rodada {h.rodada}: contado{" "}
                         {quantidadeInventario(h.contado)}, esperado{" "}
                         {quantidadeInventario(h.esperado)} · {h.usuario} ·{" "}
-                        {h.data.toLocaleString("pt-BR", {
-                          timeZone: "America/Sao_Paulo",
+                        {h.data.toLocaleString(revisao.locale, {
+                          timeZone: revisao.fusoHorario,
                         })}
                       </li>
                     ))}
@@ -105,7 +109,7 @@ export function RevisaoTabela({ revisao }: { revisao: RevisaoInventario }) {
               quantidadeInventario(l.esperado),
               quantidadeInventario(l.contado),
               quantidadeInventario(l.divergencia),
-              dinheiroInventario(l.valor),
+              dinheiroInventario(l.valor, revisao.locale, revisao.moeda),
             ].map((v, i) => (
               <td key={colunas[i + 1]} className="align-top xl:p-2">
                 <span className="block text-xs text-slate-600 xl:hidden">

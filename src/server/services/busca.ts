@@ -21,13 +21,22 @@ export async function buscarLocalizacoes(
     unidadeId: c.unidadeId,
     deletadoEm: null,
   };
+  let idsNomes: string[] | undefined;
+  try {
+    const [s,m,p] = await Promise.all([
+      prisma.$queryRaw<{id:string}[]>`SELECT id FROM "Secao" WHERE "empresaId"=${c.empresaId} AND "unidadeId"=${c.unidadeId} AND "deletadoEm" IS NULL AND immutable_unaccent(lower("nome")) LIKE immutable_unaccent(lower(${`%${q}%`})) LIMIT 100`,
+      prisma.$queryRaw<{id:string}[]>`SELECT id FROM "Modulo" WHERE "empresaId"=${c.empresaId} AND "unidadeId"=${c.unidadeId} AND "deletadoEm" IS NULL AND immutable_unaccent(lower("nome")) LIKE immutable_unaccent(lower(${`%${q}%`})) LIMIT 100`,
+      prisma.$queryRaw<{id:string}[]>`SELECT id FROM "Prateleira" WHERE "empresaId"=${c.empresaId} AND "unidadeId"=${c.unidadeId} AND "deletadoEm" IS NULL AND immutable_unaccent(lower("nome")) LIKE immutable_unaccent(lower(${`%${q}%`})) LIMIT 100`,
+    ]);
+    idsNomes=[...s,...m,...p].map(x=>x.id);
+  } catch { /* Extensão indisponível: busca case-insensitive atual. */ }
   const [secoes, modulos, prateleiras, posicoes] = await Promise.all([
     prisma.secao.findMany({
       where: {
         ...base,
         OR: [
           { codigo: q.toUpperCase() },
-          { nome: { contains: q, mode: "insensitive" } },
+          idsNomes ? { id: { in: idsNomes } } : { nome: { contains: q, mode: "insensitive" } },
         ],
       },
       select: { id: true, nome: true, codigo: true },
@@ -39,7 +48,7 @@ export async function buscarLocalizacoes(
         ...base,
         OR: [
           { codigo: q.toUpperCase() },
-          { nome: { contains: q, mode: "insensitive" } },
+          idsNomes ? { id: { in: idsNomes } } : { nome: { contains: q, mode: "insensitive" } },
         ],
       },
       select: { id: true, nome: true, codigo: true },
@@ -51,7 +60,7 @@ export async function buscarLocalizacoes(
         ...base,
         OR: [
           { codigo: q.toUpperCase() },
-          { nome: { contains: q, mode: "insensitive" } },
+          idsNomes ? { id: { in: idsNomes } } : { nome: { contains: q, mode: "insensitive" } },
         ],
       },
       select: { id: true, nome: true, codigo: true },
@@ -142,16 +151,22 @@ export async function buscar(
     }),
     somenteExato
       ? Promise.resolve([])
-      : prisma.item.findMany({
-          where: { ...base, nome: { contains: q, mode: "insensitive" } },
+      : (async()=>{
+        let ids: string[] | undefined;
+        try { ids=(await prisma.$queryRaw<{id:string}[]>`SELECT id FROM "Item" WHERE "empresaId"=${c.empresaId} AND "deletadoEm" IS NULL AND immutable_unaccent(lower("nome")) LIKE immutable_unaccent(lower(${`%${q}%`})) LIMIT 20`).map(x=>x.id); }
+        catch { /* Extensão indisponível: mantém a busca atual. */ }
+        return prisma.item.findMany({
+          where: { ...base, ...(ids ? { id: { in: ids } } : { nome: { contains: q, mode: "insensitive" as const } }) },
           select,
           orderBy: [{ nome: "asc" }, { id: "asc" }],
           take: 20,
-        }),
+        });
+      })(),
   ]);
+  const nomesOrdenados = [...nomes].sort((a,b)=>new Intl.Collator(c.formatoRegional ?? c.idioma ?? "pt-BR",{sensitivity:"base",numeric:true}).compare(a.nome,b.nome)||a.id.localeCompare(b.id));
   const itens = [
     ...new Map(
-      [...barras, ...interno, ...nomes].map((item) => [item.id, item]),
+      [...barras, ...interno, ...nomesOrdenados].map((item) => [item.id, item]),
     ).values(),
   ].slice(0, 20);
   if (!unidade || unidade.empresaId !== c.empresaId) return itens;

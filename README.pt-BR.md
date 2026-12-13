@@ -234,3 +234,6 @@ A interface oferece PortuguÃªs (Brasil) e English sem prefixo nas URLs. A ordem 
 PadrÃµes de glossÃ¡rio para a traduÃ§Ã£o inglesa: estoque = **stock**; saldo = **balance**; movimentaÃ§Ã£o = **movement**; estorno = **reversal**; ajuste = **adjustment**; quebra = **breakage**; inventÃ¡rio/contagem = **stock count**; rodada = **round**; contagem cÃ­clica = **cycle count**; transferÃªncia = **transfer**; em trÃ¢nsito = **in transit**; romaneio = **packing list**. Os termos de estoque em inglÃªs precisam de revisÃ£o humana.
 
 A residÃªncia dos dados depende das regiÃµes escolhidas na implantaÃ§Ã£o do Neon e da Vercel; ela nÃ£o Ã© determinada pelo idioma da interface.
+## Fase 9 — Marco B
+
+A moeda é definida por empresa e não converte os valores já cadastrados. Cada unidade tem um fuso IANA, usado para exibir datas e calcular as ocorrências de programação, inclusive nas mudanças de horário de verão. Na implantação, escolha a região do banco Neon e a região da Vercel de acordo com os requisitos de residência dos dados; essa escolha não é feita pelo idioma nem pelo código da aplicação.

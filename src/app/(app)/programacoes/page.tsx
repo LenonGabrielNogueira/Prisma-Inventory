@@ -53,7 +53,7 @@ export default async function Programacoes({
           </Link>
         ))}
       </nav>
-      <ProgramacaoTabela programacoes={programacoes} />
+      <ProgramacaoTabela programacoes={programacoes} fuso={c.fusoHorario} locale={c.formatoRegional ?? c.idioma} />
     </>
   );
 }

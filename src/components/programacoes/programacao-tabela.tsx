@@ -7,8 +7,12 @@ import { EstadoVazio } from "@/components/comum/estado-vazio";
 
 export function ProgramacaoTabela({
   programacoes,
+  fuso="UTC",
+  locale="pt-BR",
 }: {
   programacoes: Awaited<ReturnType<typeof listarProgramacoes>>;
+  fuso?: string;
+  locale?: string;
 }) {
   if (!programacoes.length)
     return <EstadoVazio texto="Nenhuma programação nesta aba." />;
@@ -36,7 +40,7 @@ export function ProgramacaoTabela({
             <div>
               <dt className="text-slate-600">Próxima execução</dt>
               <dd>
-                {formatarDataProgramacao(p.ativa ? p.proximaExecucao : null)}
+                {formatarDataProgramacao(p.ativa ? p.proximaExecucao : null,false,fuso,locale)}
               </dd>
             </div>
             <div>
@@ -45,7 +49,7 @@ export function ProgramacaoTabela({
             </div>
             <div>
               <dt className="text-slate-600">Última execução</dt>
-              <dd>{formatarDataProgramacao(p.ultimaExecucaoEm)}</dd>
+              <dd>{formatarDataProgramacao(p.ultimaExecucaoEm,false,fuso,locale)}</dd>
             </div>
           </dl>
         </li>

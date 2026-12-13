@@ -56,9 +56,9 @@ export default async function DetalheProgramacao({
           ["Situação", p.ativa ? "Ativa" : "Pausada"],
           [
             "Próxima execução",
-            formatarDataProgramacao(p.ativa ? p.proximaExecucao : null),
+            formatarDataProgramacao(p.ativa ? p.proximaExecucao : null,false,c.fusoHorario,c.formatoRegional ?? c.idioma),
           ],
-          ["Última execução", formatarDataProgramacao(p.ultimaExecucaoEm)],
+          ["Última execução", formatarDataProgramacao(p.ultimaExecucaoEm,false,c.fusoHorario,c.formatoRegional ?? c.idioma)],
         ].map(([nome, valor]) => (
           <div key={nome}>
             <dt className="text-sm text-slate-600">{nome}</dt>
@@ -107,7 +107,7 @@ export default async function DetalheProgramacao({
                     {contagens && (
                       <p className="pb-2 text-sm sm:pb-0">
                         {contagem
-                          ? `Última contagem em ${formatarDataProgramacao(contagem.confirmadaEm)} · Divergência ${quantidadeInventario(contagem.divergencia)}`
+                          ? `Última contagem em ${formatarDataProgramacao(contagem.confirmadaEm,false,c.fusoHorario,c.formatoRegional ?? c.idioma)} · Divergência ${quantidadeInventario(contagem.divergencia,c.formatoRegional ?? c.idioma)}`
                           : "Sem contagem confirmada"}
                       </p>
                     )}
@@ -120,7 +120,7 @@ export default async function DetalheProgramacao({
       )}
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Histórico de execuções</h2>
-        <HistoricoExecucoes execucoes={p.execucoes} />
+        <HistoricoExecucoes execucoes={p.execucoes} fuso={c.fusoHorario} locale={c.formatoRegional ?? c.idioma} />
       </section>
     </div>
   );

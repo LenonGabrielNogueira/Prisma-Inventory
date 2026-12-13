@@ -47,7 +47,7 @@ export default async function EditarProgramacao({
         tipo={p.tipo}
         {...escopos}
         itens={itens}
-        minimo={campoDataProgramacao(new Date(Date.now() + 60000))}
+        minimo={campoDataProgramacao(new Date(Date.now() + 60000),c.fusoHorario)}
         inicial={{
           id: p.id,
           nome: p.nome,
@@ -58,7 +58,7 @@ export default async function EditarProgramacao({
           secaoId: p.secaoId,
           usarAltoValor: p.usarAltoValor,
           data: p.proximaExecucao
-            ? campoDataProgramacao(p.proximaExecucao)
+            ? campoDataProgramacao(p.proximaExecucao,c.fusoHorario)
             : "",
           itemIds: p.itens.map(({ itemId }) => itemId),
         }}

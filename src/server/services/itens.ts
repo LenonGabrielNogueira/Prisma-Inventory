@@ -1,28 +1,53 @@
 import { filtroUnidade } from "./localizacoes";
 import { validarUnidade } from "./unidades";
 import { prisma } from "@/server/db";
+import { Prisma } from "@prisma/client";
 import type { Contexto, ContextoUnidade } from "@/types";
 import type { z } from "zod";
 import type { filtrosSchema, itemSchema } from "@/lib/validacao/item";
 import { exigirPapel } from "@/server/permissoes";
 import { ConflitoDeDados, NaoEncontrado } from "@/lib/erros";
 import { gerarCodigoInterno } from "@/lib/codigo-interno";
+import { ehUnidadeCatalogada } from "@/lib/i18n/unidades-medida";
 export async function listarItens(
   c: Contexto,
   filtro: z.infer<typeof filtrosSchema>,
   limite = 20,
 ) {
+  let idsBusca: string[] | undefined;
+  if (filtro.q) {
+    try {
+      const encontrados = await prisma.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "Item" WHERE "empresaId" = ${c.empresaId} AND "deletadoEm" IS NULL
+          AND public.immutable_unaccent(lower(nome)) LIKE public.immutable_unaccent(lower(${`%${filtro.q}%`}))
+        ORDER BY public.immutable_unaccent(lower(nome)), id LIMIT 5000`;
+      idsBusca = encontrados.map((x) => x.id);
+    } catch { /* Banco sem unaccent: mantém busca case-insensitive existente. */ }
+  }
   const where = {
     empresaId: c.empresaId,
     deletadoEm: null,
     altoValor: filtro.altoValor ? filtro.altoValor === "sim" : undefined,
     ...(filtro.categoriaId ? { categoriaId: filtro.categoriaId } : {}),
     ...(filtro.q
-      ? { nome: { contains: filtro.q, mode: "insensitive" as const } }
+      ? idsBusca ? { id: { in: idsBusca } } : { nome: { contains: filtro.q, mode: "insensitive" as const } }
       : {}),
   };
-  const [itens, total] = await prisma.$transaction([
-    prisma.item.findMany({
+  const [itens, total] = await Promise.all([
+    (async()=>{
+      const temIcu = await prisma.$queryRaw<{ existe: boolean }[]>`SELECT EXISTS(SELECT 1 FROM pg_collation WHERE collname='und-x-icu' AND collprovider='i') AS existe`;
+      const termos: Prisma.Sql[] = [Prisma.sql`"empresaId"=${c.empresaId}`, Prisma.sql`"deletadoEm" IS NULL`];
+      if(filtro.altoValor) termos.push(Prisma.sql`"altoValor"=${filtro.altoValor === "sim"}`);
+      if(filtro.categoriaId) termos.push(Prisma.sql`"categoriaId"=${filtro.categoriaId}`);
+      if(filtro.q) termos.push(idsBusca ? idsBusca.length ? Prisma.sql`id IN (${Prisma.join(idsBusca)})` : Prisma.sql`FALSE` : Prisma.sql`nome ILIKE ${`%${filtro.q}%`}`);
+      const filtroSql=Prisma.join(termos," AND ");
+      if(temIcu[0]?.existe && filtro.ordem !== "data") {
+        const ordens=await prisma.$queryRaw<{id:string}[]>`SELECT id FROM "Item" WHERE ${filtroSql} ORDER BY nome COLLATE "und-x-icu", id LIMIT ${limite} OFFSET ${(filtro.pagina-1)*limite}`;
+        const registros=await prisma.item.findMany({where:{...where,id:{in:ordens.map(x=>x.id)}},include:{categoria:{where:{empresaId:c.empresaId,deletadoEm:null}}}});
+        const porId=new Map(registros.map(x=>[x.id,x]));
+        return ordens.map(x=>porId.get(x.id)!).filter(Boolean);
+      }
+      const pagina=await prisma.item.findMany({
       where,
       include: {
         categoria: { where: { empresaId: c.empresaId, deletadoEm: null } },
@@ -33,7 +58,10 @@ export async function listarItens(
           : [{ nome: "asc" }, { id: "asc" }],
       skip: (filtro.pagina - 1) * limite,
       take: limite,
-    }),
+      });
+      if(filtro.ordem !== "data") pagina.sort((a,b)=>new Intl.Collator(c.formatoRegional ?? c.idioma ?? "pt-BR",{sensitivity:"base",numeric:true}).compare(a.nome,b.nome)||a.id.localeCompare(b.id));
+      return pagina;
+    })(),
     prisma.item.count({ where }),
   ]);
   return { itens, total };
@@ -58,6 +86,8 @@ export async function salvarItem(
   id?: string,
 ) {
   exigirPapel(c);
+  if (!ehUnidadeCatalogada(dados.unidadeMedida))
+    throw new ConflitoDeDados("Selecione uma unidade de medida do catálogo.");
   return prisma.$transaction(
     async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Empresa" WHERE id = ${c.empresaId} FOR UPDATE`;
@@ -88,7 +118,7 @@ export async function salvarItem(
         categoriaId: dados.categoriaId || null,
         imagemUrl: dados.imagemUrl || null,
         valorUnitario: dados.valorUnitario
-          ? dados.valorUnitario.replace(",", ".")
+          ? dados.valorUnitario
           : null,
       };
       return id

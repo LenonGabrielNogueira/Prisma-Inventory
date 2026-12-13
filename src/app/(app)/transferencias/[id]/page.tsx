@@ -57,13 +57,13 @@ export default async function DetalheTransferencia({
       </div>
       <section className="space-y-2 rounded-xl border bg-card p-4">
         <p className="font-semibold">{nomesStatusTransferencia[t.status]}</p>
-        <p>Enviada em {formatarDataProgramacao(t.enviadoEm)}</p>
+        <p>Enviada em {formatarDataProgramacao(t.enviadoEm,false,c.fusoHorario,c.formatoRegional ?? c.idioma)}</p>
         {t.recebidoEm && (
-          <p>Recebida em {formatarDataProgramacao(t.recebidoEm)}</p>
+          <p>Recebida em {formatarDataProgramacao(t.recebidoEm,false,c.fusoHorario,c.formatoRegional ?? c.idioma)}</p>
         )}
         {t.canceladoEm && (
           <p>
-            Cancelada em {formatarDataProgramacao(t.canceladoEm)} ·{" "}
+            Cancelada em {formatarDataProgramacao(t.canceladoEm,false,c.fusoHorario,c.formatoRegional ?? c.idioma)} ·{" "}
             {t.justificativaCancelamento}
           </p>
         )}

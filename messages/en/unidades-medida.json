@@ -1,2 +1,18 @@
 {
+  "UN": "Unit",
+  "CX": "Case",
+  "PAR": "Pair",
+  "DZ": "Dozen",
+  "PC": "Piece",
+  "KG": "Kilogram",
+  "G": "Gram",
+  "LB": "Pound",
+  "OZ": "Ounce",
+  "L": "Liter",
+  "ML": "Milliliter",
+  "GAL": "Gallon",
+  "M": "Meter",
+  "CM": "Centimeter",
+  "FT": "Foot",
+  "IN": "Inch"
 }

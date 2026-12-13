@@ -1,2 +1,8 @@
 {
+  "Titulo": "Privacidade e dados",
+  "Exportar": "Exportar meus dados (JSON)",
+  "Anonimizar": "Anonimizar usuário",
+  "UsuarioRemovido": "Usuário removido",
+  "Cookies": "Os cookies de sessão, idioma e unidade atual são essenciais para o funcionamento.",
+  "Clerk": "A conta e os dados de nome e e-mail ficam no Clerk; os dados operacionais ficam no banco de dados da implantação."
 }

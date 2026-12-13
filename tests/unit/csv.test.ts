@@ -14,6 +14,8 @@ describe("CSV para Excel", () => {
             new Date("2026-12-06T02:05:00Z"),
           ],
         ],
+        "pt-BR",
+        "America/Sao_Paulo",
       ),
     ).toBe(
       '\uFEFFItem;Qtd;Data\r\n"Mola; ""azul""\npequena";1,125;05/12/2026 23:05\r\n',

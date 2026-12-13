@@ -165,8 +165,8 @@ export async function dadosFicha(c: ContextoUnidade, tipo: Tipo, id: string) {
     localizacao,
     caminho: caminho.map((l) => l.codigo).join(" > "),
     unidade: unidade.nome,
-    data: new Date().toLocaleDateString("pt-BR", {
-      timeZone: "America/Sao_Paulo",
+    data: new Date().toLocaleDateString(c.formatoRegional ?? c.idioma ?? "pt-BR", {
+      timeZone: unidade.fusoHorario,
     }),
     qr: qr ? await imagemQr(qr.token) : null,
     filhos,

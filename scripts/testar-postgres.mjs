@@ -40,6 +40,7 @@ const env = {
   TEST_DATABASE_URL:
     "postgresql://postgres:teste_local@localhost:55432/inventario_teste?connection_limit=20&pool_timeout=180",
   SEED_CLERK_ORG_ID: `org_seed_${randomUUID()}`,
+  SEED_CLERK_ORG_ID_EN: `org_seed_en_${randomUUID()}`,
   NEXT_PUBLIC_APP_URL: "https://inventario.example",
 };
 async function rodar(arquivo, args, executavel = process.execPath) {
@@ -95,6 +96,12 @@ try {
         rows[0].codigos !== 50
       )
         throw new Error("Seed não corresponde às quantidades esperadas.");
+      const inglesa = await cliente.query(
+        `SELECT e."idiomaPadrao", e.moeda, u."fusoHorario" FROM "Empresa" e JOIN "Unidade" u ON u."empresaId"=e.id WHERE e."clerkOrgId"=$1`,
+        [env.SEED_CLERK_ORG_ID_EN],
+      );
+      if (inglesa.rows.length !== 1 || inglesa.rows[0].idiomaPadrao !== "en" || inglesa.rows[0].moeda !== "USD" || inglesa.rows[0].fusoHorario !== "America/New_York")
+        throw new Error("Seed da empresa inglesa inválido.");
       for (const [tabela, quantidade] of [
         ["Secao", 2],
         ["Modulo", 6],

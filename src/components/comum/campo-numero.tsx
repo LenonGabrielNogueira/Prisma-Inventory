@@ -1,0 +1,6 @@
+"use client";
+import { useLocale } from "next-intl";
+import { useState } from "react";
+import { lerNumeroEstrito } from "@/lib/i18n/numero";
+import { Input } from "@/components/ui/input";
+export function CampoNumero({name,value,onChange,maxCasas=3,label,className,required=false,autoComplete,locale:localeProp}:{name?:string;value:string;onChange:(v:string)=>void;maxCasas?:number;label?:string;className?:string;required?:boolean;autoComplete?:string;locale?:string}){const idioma=useLocale();const locale=localeProp??idioma;const [raw,setRaw]=useState(value);const sep=new Intl.NumberFormat(locale).formatToParts(1.1).find(p=>p.type==="decimal")?.value??".";return <>{label&&<label>{label}<Input name={name} required={required} autoComplete={autoComplete} inputMode="decimal" className={className} value={raw} onChange={e=>{setRaw(e.target.value);onChange(e.target.value)}} onBlur={()=>{const n=lerNumeroEstrito(raw,locale,maxCasas);if(n!==null){onChange(n);setRaw(n.replace(".",sep))}}} /></label>}{!label&&<Input name={name} required={required} autoComplete={autoComplete} inputMode="decimal" className={className} value={raw} onChange={e=>{setRaw(e.target.value);onChange(e.target.value)}} onBlur={()=>{const n=lerNumeroEstrito(raw,locale,maxCasas);if(n!==null){onChange(n);setRaw(n.replace(".",sep))}}} />}</>}

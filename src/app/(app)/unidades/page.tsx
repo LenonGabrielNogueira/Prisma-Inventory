@@ -20,11 +20,11 @@ export default async function Unidades() {
         <ExportarMenu recurso="unidades" />
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
-        {c.papel !== "ESTOQUISTA" && (
+        {c.papel === "ADMIN" && (
           <CadastroForm acao={salvar} titulo="Nova unidade" />
         )}
         {unidades.map((u) =>
-          c.papel !== "ESTOQUISTA" ? (
+          c.papel === "ADMIN" ? (
             <CadastroForm
               key={u.id}
               acao={salvar}

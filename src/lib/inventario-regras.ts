@@ -1,17 +1,19 @@
 import { Prisma } from "@prisma/client";
 import { AppError } from "@/lib/erros";
+import { casasUnidade } from "@/lib/i18n/unidades-medida";
 
 type Contagem = { quantidade: Prisma.Decimal; saldoSistema: Prisma.Decimal };
 
 export function validarQuantidadeContagem(valor: string, unidade: string) {
-  const texto = valor.trim().replace(",", ".");
+  const texto = valor.trim();
+  const casas = casasUnidade(unidade);
   if (!/^\d{1,11}(\.\d{1,3})?$/.test(texto))
     throw new AppError(
       "Informe uma quantidade de zero a 99.999.999.999,999 com até 3 casas decimais.",
     );
+  if (casas === 0 && texto.includes("."))
+    throw new AppError(`${unidade} exige quantidade inteira.`);
   const quantidade = new Prisma.Decimal(texto);
-  if (unidade === "UN" && !quantidade.isInteger())
-    throw new AppError("Itens em UN exigem quantidade inteira.");
   return quantidade;
 }
 

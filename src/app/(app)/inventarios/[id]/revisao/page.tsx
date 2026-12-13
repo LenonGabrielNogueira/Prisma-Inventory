@@ -56,7 +56,7 @@ export default async function RevisarInventario({
           </a>
         </Button>
       </div>
-      <MetricasInventario metricas={revisao.metricas} />
+      <MetricasInventario metricas={revisao.metricas} locale={revisao.locale} moeda={revisao.moeda} />
       {revisao.inventario.status === "EM_REVISAO" && (
         <div className="flex flex-wrap gap-2">
           <AprovarLoteDialog id={id} quantidade={pendentes} />

@@ -2,6 +2,7 @@ import { garantirMotivosPadrao } from "./motivos-quebra";
 import { prisma } from "@/server/db";
 import { SemPermissao } from "@/lib/erros";
 import type { Papel } from "@prisma/client";
+import { createHash } from "node:crypto";
 export function papelClerk(papel: string): Papel {
   return papel === "org:admin"
     ? "ADMIN"
@@ -28,6 +29,12 @@ export async function sincronizarMembro(
   const empresa =
     (await prisma.empresa.findUnique({ where: { clerkOrgId: orgId } })) ??
     (await sincronizarEmpresa(orgId, nome));
+  const clerkIdHash = createHash("sha256").update(clerkId).digest("hex");
+  const anonimizacaoAnterior = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "EventoAuditoria" WHERE "empresaId" = ${empresa.id}
+      AND acao = 'ANONIMIZACAO_USUARIO'
+      AND detalhe->>'clerkIdHash' = ${clerkIdHash} LIMIT 1`;
+  if (anonimizacaoAnterior.length) throw new SemPermissao("Esta conta foi anonimizada e não pode voltar a acessar a empresa.");
   const usuario = await prisma.usuario.upsert({
     where: { clerkId_empresaId: { clerkId, empresaId: empresa.id } },
     create: {

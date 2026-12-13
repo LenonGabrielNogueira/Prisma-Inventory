@@ -54,6 +54,7 @@ export default async function ReceberTransferencia({
             medida: l.item.unidadeMedida,
             enviada: l.quantidadeEnviada.toFixed(),
           }))}
+          locale={c.formatoRegional ?? c.idioma}
         />
       )}
     </>

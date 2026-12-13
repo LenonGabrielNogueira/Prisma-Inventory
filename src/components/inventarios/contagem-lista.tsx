@@ -21,6 +21,7 @@ export function ContagemLista({
   unidadeId,
   posicoes,
   exigePosicao,
+  locale,
 }: {
   id: string;
   rodada: number;
@@ -28,6 +29,7 @@ export function ContagemLista({
   unidadeId: string;
   posicoes: OpcaoPosicao[];
   exigePosicao: boolean;
+  locale?: string;
 }) {
   const [busca, setBusca] = useState("");
   const [leitor, setLeitor] = useState<"posicao" | "item" | null>(null);
@@ -96,6 +98,7 @@ export function ContagemLista({
           unidadeId={unidadeId}
           posicoes={posicoes}
           exigePosicao={exigePosicao}
+          locale={locale}
           aoAbrir={() => setLeitor(null)}
         />
       </div>
@@ -210,6 +213,7 @@ export function ContagemLista({
           rodada={rodada}
           linha={linha}
           fechar={fechar}
+          locale={locale}
         />
       )}
     </div>

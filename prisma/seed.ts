@@ -274,9 +274,18 @@ async function main() {
     process.env.SEED_CLERK_ORG_ID || "org_exemplo_desenvolvimento";
   const empresa = await prisma.empresa.upsert({
     where: { clerkOrgId },
-    create: { clerkOrgId, nome: "Empresa demonstração" },
-    update: {},
+    create: { clerkOrgId, nome: "Empresa demonstração", idiomaPadrao: "pt-BR", moeda: "BRL" },
+    update: { idiomaPadrao: "pt-BR", moeda: "BRL" },
   });
+  const unidadePt = await prisma.unidade.findMany({ where: { empresaId: empresa.id }, select: { id: true }, orderBy: [{ criadoEm: "asc" }, { id: "asc" }] });
+  for (const u of unidadePt) await prisma.unidade.update({ where: { id: u.id }, data: { fusoHorario: "America/Sao_Paulo" } });
+  const empresaEn = await prisma.empresa.upsert({
+    where: { clerkOrgId: process.env.SEED_CLERK_ORG_ID_EN || "org_exemplo_english" },
+    create: { clerkOrgId: process.env.SEED_CLERK_ORG_ID_EN || "org_exemplo_english", nome: "Demonstration Company", idiomaPadrao: "en", moeda: "USD" },
+    update: { idiomaPadrao: "en", moeda: "USD" },
+  });
+  if (!(await prisma.unidade.findFirst({ where: { empresaId: empresaEn.id } })))
+    await prisma.unidade.create({ data: { empresaId: empresaEn.id, nome: "New York", fusoHorario: "America/New_York" } });
   await prisma.$transaction(
     async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Empresa" WHERE id = ${empresa.id} FOR UPDATE`;

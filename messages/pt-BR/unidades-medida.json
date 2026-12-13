@@ -1,2 +1,18 @@
 {
+  "UN": "Unidade",
+  "CX": "Caixa",
+  "PAR": "Par",
+  "DZ": "Dúzia",
+  "PC": "Peça",
+  "KG": "Quilograma",
+  "G": "Grama",
+  "LB": "Libra",
+  "OZ": "Onça",
+  "L": "Litro",
+  "ML": "Mililitro",
+  "GAL": "Galão",
+  "M": "Metro",
+  "CM": "Centímetro",
+  "FT": "Pé",
+  "IN": "Polegada"
 }

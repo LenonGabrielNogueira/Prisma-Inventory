@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatarCelula, type Celula } from "./csv";
 
@@ -11,6 +11,8 @@ type Props = {
   data: Date;
   colunas: readonly string[];
   linhas: Celula[][];
+  locale?: string;
+  timeZone?: string;
 };
 
 const estilos = StyleSheet.create({
@@ -45,7 +47,7 @@ const estilos = StyleSheet.create({
 
 export function truncar(texto: string, limite: number) {
   const limpo = texto.replace(/\s+/g, " ").trim();
-  return limpo.length > limite ? limpo.slice(0, limite - 1) + "…" : limpo;
+  return limpo.length > limite ? limpo.slice(0, limite - 1) + "â€¦" : limpo;
 }
 
 export function PdfTabela({
@@ -57,9 +59,11 @@ export function PdfTabela({
   data,
   colunas,
   linhas,
+  locale = "pt-BR",
+  timeZone = "UTC",
 }: Props) {
   const larguraTexto = Math.max(24, Math.floor(185 / colunas.length));
-  // Limita o trabalho de layout por página mesmo nas maiores exportações.
+  // Limita o trabalho de layout por pÃ¡gina mesmo nas maiores exportaÃ§Ãµes.
   const porPagina = 15;
   const paginas = Array.from(
     { length: Math.max(1, Math.ceil(linhas.length / porPagina)) },
@@ -77,10 +81,10 @@ export function PdfTabela({
           <View fixed style={estilos.cabecalho}>
             <Text style={estilos.titulo}>{titulo}</Text>
             <Text style={estilos.meta}>
-              {truncar(empresa + (unidade ? " · " + unidade : ""), 130)}
+              {truncar(empresa + (unidade ? " Â· " + unidade : ""), 130)}
             </Text>
             <Text style={estilos.meta}>
-              {formatarCelula(data)} · {truncar(usuario, 96)}
+              {formatarCelula(data, locale, timeZone)} Â· {truncar(usuario, 96)}
             </Text>
             <Text style={estilos.meta}>{truncar(filtros, 175)}</Text>
             <View style={[estilos.linha, estilos.colunas]}>
@@ -102,7 +106,7 @@ export function PdfTabela({
               >
                 {linha.map((v, j) => (
                   <Text key={j} style={estilos.celula}>
-                    {truncar(formatarCelula(v), larguraTexto)}
+                    {truncar(formatarCelula(v, locale, timeZone), larguraTexto)}
                   </Text>
                 ))}
               </View>
@@ -114,7 +118,7 @@ export function PdfTabela({
             fixed
             style={estilos.rodape}
             render={({ pageNumber, totalPages }) =>
-              `Página ${pageNumber} de ${totalPages}`
+              `PÃ¡gina ${pageNumber} de ${totalPages}`
             }
           />
         </Page>
@@ -122,3 +126,4 @@ export function PdfTabela({
     </Document>
   );
 }
+

@@ -44,6 +44,12 @@ export async function limpar(c: Contexto) {
   const e = await prisma.empresa.findUnique({ where: { id: c.empresaId } });
   if (!e?.clerkOrgId.startsWith("teste-"))
     throw new Error("Limpeza permitida apenas para empresa de teste.");
+  try {
+    await prisma.$executeRaw`ALTER TABLE "EventoAuditoria" DISABLE TRIGGER "EventoAuditoria_imutavel"`;
+    await prisma.eventoAuditoria.deleteMany({ where: { empresaId: c.empresaId } });
+  } finally {
+    await prisma.$executeRaw`ALTER TABLE "EventoAuditoria" ENABLE TRIGGER "EventoAuditoria_imutavel"`;
+  }
   await prisma.programacaoExecucao.deleteMany({
     where: { empresaId: c.empresaId },
   });

@@ -8,7 +8,7 @@ export const itemSchema = z.object({
   valorUnitario: z
     .string()
     .regex(
-      /^$|^\d{1,10}([.,]\d{1,2})?$/,
+      /^$|^\d{1,10}(\.\d{1,2})?$/,
       "Informe um valor válido com até duas casas decimais.",
     )
     .optional(),

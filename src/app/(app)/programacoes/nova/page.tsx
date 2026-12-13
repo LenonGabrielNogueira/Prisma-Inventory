@@ -45,7 +45,7 @@ export default async function NovaProgramacao({
         tipo={tipo}
         {...escopos}
         itens={itens}
-        minimo={campoDataProgramacao(new Date(Date.now() + 60000))}
+        minimo={campoDataProgramacao(new Date(Date.now() + 60000),unidade.fusoHorario)}
       />
     </>
   );

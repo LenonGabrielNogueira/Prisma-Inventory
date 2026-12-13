@@ -11,6 +11,10 @@ import {
 import { EstadoVazio } from "@/components/comum/estado-vazio";
 import { nomesMovimentacao } from "@/lib/movimentacao-regras";
 import type { LinhaMovimentacao } from "@/server/services/movimentacoes";
+import { rotuloUsuario } from "@/lib/usuario-rotulos";
+import { formatarNumero } from "@/lib/i18n/numero";
+import { formatarData } from "@/lib/i18n/fuso";
+import { casasUnidade } from "@/lib/i18n/unidades-medida";
 
 type Tipo = LinhaMovimentacao["tipo"];
 const estilos = {
@@ -39,12 +43,7 @@ export function TipoMovimentacaoBadge({
     </span>
   );
 }
-const dataMov = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-  timeZone: "America/Sao_Paulo",
-});
-export function camposMovimentacao(m: LinhaMovimentacao) {
+export function camposMovimentacao(m: LinhaMovimentacao, locale="pt-BR", fuso="UTC") {
   const origem =
     m.saldoOrigemApos === null
       ? "—"
@@ -55,19 +54,19 @@ export function camposMovimentacao(m: LinhaMovimentacao) {
       : (m.posicaoDestino?.codigo ?? "Sem posição");
   const sinal =
     m.saldoOrigemApos === null ? "+" : m.saldoDestinoApos === null ? "−" : "↔ ";
-  const quantidade = `${sinal}${m.quantidade.toFixed().replace(".", ",")} ${m.item.unidadeMedida}`;
+  const quantidade = `${sinal}${formatarNumero(m.quantidade.toString(),locale,casasUnidade(m.item.unidadeMedida))} ${m.item.unidadeMedida}`;
   const saldo = [
     m.saldoOrigemApos === null
       ? null
-      : `Origem ${m.saldoOrigemApos.toFixed().replace(".", ",")}`,
+      : `Origem ${formatarNumero(m.saldoOrigemApos.toString(),locale,casasUnidade(m.item.unidadeMedida))}`,
     m.saldoDestinoApos === null
       ? null
-      : `Destino ${m.saldoDestinoApos.toFixed().replace(".", ",")}`,
+      : `Destino ${formatarNumero(m.saldoDestinoApos.toString(),locale,casasUnidade(m.item.unidadeMedida))}`,
   ]
     .filter(Boolean)
     .join(" · ");
   return {
-    data: dataMov.format(m.criadoEm),
+    data: formatarData(m.criadoEm,locale,fuso),
     origem,
     destino,
     quantidade,
@@ -77,15 +76,19 @@ export function camposMovimentacao(m: LinhaMovimentacao) {
 
 export function HistoricoTabela({
   movimentos,
+  locale="pt-BR",
+  fuso="UTC",
 }: {
   movimentos: LinhaMovimentacao[];
+  locale?: string;
+  fuso?: string;
 }) {
   if (!movimentos.length)
     return <EstadoVazio texto="Nenhuma movimentação encontrada." />;
   return (
     <div className="grid gap-2">
       {movimentos.map((m) => {
-        const dados = camposMovimentacao(m);
+        const dados = camposMovimentacao(m,locale,fuso);
         return (
           <article key={m.id} className="rounded-lg border bg-card p-3">
             <div className="flex flex-wrap items-center justify-between gap-x-4">
@@ -122,7 +125,7 @@ export function HistoricoTabela({
               <div>
                 <dt className="text-slate-600">Usuário</dt>
                 <dd className="break-all">
-                  {m.usuario.nome ?? m.usuario.clerkId}
+                  {rotuloUsuario(m.usuario)}
                 </dd>
               </div>
             </dl>

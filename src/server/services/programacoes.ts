@@ -1,6 +1,7 @@
 import { Prisma, type TipoProgramacao } from "@prisma/client";
 import { AppError, NaoEncontrado } from "@/lib/erros";
 import { proximaOcorrencia } from "@/lib/recorrencia";
+import { lerDataProgramacao } from "@/lib/recorrencia";
 import { validarInventario } from "@/lib/validacao/inventario";
 import { programacaoSchema } from "@/lib/validacao/programacao";
 import { prisma } from "@/server/db";
@@ -86,7 +87,11 @@ async function validarDados(
   entrada: unknown,
   agora: Date,
 ) {
-  const { itemIds, ...d } = validarInventario(programacaoSchema, entrada);
+  const recebido = entrada as Record<string, unknown>;
+  const dataLocal = typeof recebido.proximaExecucao === "string"
+    ? lerDataProgramacao(recebido.proximaExecucao, c.fusoHorario ?? "America/Sao_Paulo")
+    : recebido.proximaExecucao;
+  const { itemIds, ...d } = validarInventario(programacaoSchema, { ...recebido, proximaExecucao: dataLocal });
   if (d.proximaExecucao <= agora)
     throw new AppError("A próxima execução deve estar no futuro.");
   if (
@@ -215,7 +220,7 @@ export async function alterarSituacaoProgramacao(
         ? null
         : base > agora
           ? base
-          : proximaOcorrencia(base, p.recorrencia, agora, p.inicioEm ?? base);
+          : proximaOcorrencia(base, p.recorrencia, agora, p.inicioEm ?? base, c.fusoHorario ?? "America/Sao_Paulo");
     if (!proximaExecucao)
       throw new AppError(
         "Edite a programação e informe uma nova data futura antes de ativá-la.",

@@ -4,6 +4,7 @@ import { prisma } from "@/server/db";
 import { exigirPapel } from "@/server/permissoes";
 import type { ContextoUnidade } from "@/types";
 import { travarInventario } from "./inventarios";
+import { rotuloUsuario } from "@/lib/usuario-rotulos";
 
 // Preserva centavos ao multiplicar e somar os maiores valores do schema.
 const DecimalValor = Prisma.Decimal.clone({ precision: 40 });
@@ -128,13 +129,16 @@ export async function obterRevisaoInventario(c: ContextoUnidade, id: string) {
               contado: r.quantidade.toFixed(),
               esperado: r.saldoSistema.toFixed(),
               data: r.atualizadoEm,
-              usuario: r.usuario.nome ?? r.usuario.clerkId,
+              usuario: rotuloUsuario(r.usuario),
             })),
           };
         },
       );
       return {
         inventario,
+        locale: c.formatoRegional ?? c.idioma ?? "pt-BR",
+        moeda: c.moeda ?? "BRL",
+        fusoHorario: c.fusoHorario ?? "UTC",
         linhas: dados,
         metricas: {
           total: linhas.length,

@@ -80,7 +80,7 @@ export default async function Dashboard() {
         ))}
       </div>
       {unidadeAtual && (
-        <CardAvisos avisos={avisos} titulo="Avisos da unidade" />
+        <CardAvisos avisos={avisos} titulo="Avisos da unidade" fuso={unidadeAtual.fusoHorario} locale={c.formatoRegional ?? c.idioma} />
       )}
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-bold">Itens recentes</h2>

@@ -21,6 +21,8 @@ export default async function EditarItem({
       </div>
       <ItemForm
         categorias={categorias}
+        moeda={c.moeda}
+        locale={c.formatoRegional ?? c.idioma}
         item={{
           ...item,
           descricao: item.descricao ?? "",

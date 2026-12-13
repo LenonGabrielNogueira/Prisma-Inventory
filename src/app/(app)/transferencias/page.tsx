@@ -75,7 +75,7 @@ export default async function Transferencias({
           </Button>
         </form>
       )}
-      <TransferenciaTabela transferencias={transferencias} />
+      <TransferenciaTabela transferencias={transferencias} fuso={u.fusoHorario} locale={c.formatoRegional ?? c.idioma} />
       <Paginacao
         total={total}
         pagina={f.pagina}

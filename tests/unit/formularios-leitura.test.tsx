@@ -16,6 +16,7 @@ const { campo } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next-intl", async (original) => ({ ...(await original<typeof import("next-intl")>()), useLocale: () => "pt-BR" }));
 vi.mock("@/app/(app)/inventarios/actions", () => ({
   lerQrContagem: vi.fn(),
   procurarItemCego: vi.fn(),
